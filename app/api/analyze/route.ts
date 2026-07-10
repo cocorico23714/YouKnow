@@ -1,0 +1,75 @@
+import { NextRequest, NextResponse } from "next/server";
+import { generateErrolAnalysis } from "@/lib/errolAnalysis";
+import { fetchReferences } from "@/lib/newsApi";
+import { cacheGet, cacheSet, TTL } from "@/lib/cache";
+import { getThemeByIdString } from "@/lib/themes";
+import type { ErrolAnalysis } from "@/lib/types";
+
+export async function POST(req: NextRequest) {
+  let body: {
+    id?: string;
+    title?: string;
+    description?: string;
+    source?: { name?: string };
+    theme?: string;
+  };
+
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Corps de requête invalide." }, { status: 400 });
+  }
+
+  const { id, title, description, source, theme } = body;
+
+  if (!id || !title) {
+    return NextResponse.json(
+      { error: "Champs requis manquants : id, title." },
+      { status: 400 }
+    );
+  }
+
+  const cacheKey = `analysis:${id}`;
+  const cached = cacheGet<ErrolAnalysis>(cacheKey);
+  if (cached) {
+    return NextResponse.json({ analysis: cached, cached: true });
+  }
+
+  const themeConfig = theme ? getThemeByIdString(theme) : undefined;
+
+  try {
+    const raw = await generateErrolAnalysis({
+      title,
+      description: description ?? "",
+      source: { name: source?.name ?? "Source inconnue" },
+      themeLabel: themeConfig?.label ?? "Général"
+    });
+
+    // Une recherche Currents par vue pour obtenir des sources réelles,
+    // jamais inventées par le modèle de langage. Les échecs individuels
+    // (fetchReferences ne lève jamais) dégradent juste vers une liste vide.
+    const referencesPerView = await Promise.all(
+      raw.views.map((v) => fetchReferences(v.search_keywords, 2))
+    );
+
+    const analysis: ErrolAnalysis = {
+      views: raw.views.map((v, i) => ({
+        label: v.label,
+        text: v.text,
+        references: referencesPerView[i]
+      })),
+      scenarios: raw.scenarios,
+      questions: raw.questions,
+      conclusion: raw.conclusion,
+      confidence_note: raw.confidence_note,
+      generatedAt: new Date().toISOString()
+    };
+
+    cacheSet(cacheKey, analysis, TTL.ANALYSIS);
+    return NextResponse.json({ analysis, cached: false });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Erreur inconnue";
+    console.error(`[api/analyze] id=${id} :`, message);
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
