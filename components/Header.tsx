@@ -2,15 +2,20 @@
 
 import { useState } from "react";
 import { t, UI_LANGS, type UILang } from "@/lib/i18n";
+import { COUNTRIES } from "@/lib/countries";
 
 export default function Header({
   onSearch,
   lang,
-  onLangChange
+  onLangChange,
+  country,
+  onCountryChange
 }: {
   onSearch: (query: string) => void;
   lang: UILang;
   onLangChange: (lang: UILang) => void;
+  country: string;
+  onCountryChange: (country: string) => void;
 }) {
   const [value, setValue] = useState("");
 
@@ -22,7 +27,7 @@ export default function Header({
 
   return (
     <header className="bg-paper shadow-sm">
-      <div className="max-w-7xl mx-auto px-6 py-6 flex flex-col md:flex-row md:items-center gap-4 md:gap-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-6 flex flex-col md:flex-row md:items-center gap-3 md:gap-6 flex-wrap">
         <div className="flex items-center gap-3 shrink-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo.svg" alt="" className="h-9 w-9" />
@@ -32,36 +37,51 @@ export default function Header({
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex-1 md:max-w-md">
+        <form onSubmit={handleSubmit} className="flex-1 min-w-[200px] md:max-w-md">
           <div className="relative">
             <input
               type="search"
               value={value}
               onChange={(e) => setValue(e.target.value)}
               placeholder={t(lang, "searchPlaceholder")}
-              className="w-full text-sm bg-paper-soft border border-line-strong rounded-full pl-4 pr-24 py-2.5 focus:outline-none focus:border-accent"
+              className="w-full text-sm bg-paper-soft border border-line-strong rounded-full pl-4 pr-20 sm:pr-24 py-2.5 focus:outline-none focus:border-accent"
             />
             <button
               type="submit"
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 text-sm bg-accent text-white px-4 py-1.5 rounded-full hover:bg-accent/90 transition-colors"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 text-sm bg-accent text-white px-3 sm:px-4 py-1.5 rounded-full hover:bg-accent/90 transition-colors"
             >
               {t(lang, "searchButton")}
             </button>
           </div>
         </form>
 
-        <div className="flex items-center gap-1 shrink-0 bg-paper-soft border border-line-strong rounded-full p-1">
-          {UI_LANGS.map((l) => (
-            <button
-              key={l.code}
-              onClick={() => onLangChange(l.code)}
-              className={`text-xs px-3 py-1 rounded-full transition-colors ${
-                lang === l.code ? "bg-accent text-white" : "text-ink-secondary hover:text-ink"
-              }`}
-            >
-              {l.label}
-            </button>
-          ))}
+        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          <select
+            value={country}
+            onChange={(e) => onCountryChange(e.target.value)}
+            className="text-xs bg-paper-soft border border-line-strong rounded-full px-3 py-2 focus:outline-none focus:border-accent max-w-[140px]"
+            aria-label={t(lang, "countryLabel")}
+          >
+            {COUNTRIES.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.code === "" ? t(lang, "countryAll") : c.label}
+              </option>
+            ))}
+          </select>
+
+          <div className="flex items-center gap-1 bg-paper-soft border border-line-strong rounded-full p-1">
+            {UI_LANGS.map((l) => (
+              <button
+                key={l.code}
+                onClick={() => onLangChange(l.code)}
+                className={`text-xs px-3 py-1 rounded-full transition-colors ${
+                  lang === l.code ? "bg-accent text-white" : "text-ink-secondary hover:text-ink"
+                }`}
+              >
+                {l.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     </header>

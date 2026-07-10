@@ -41,7 +41,7 @@ interface CurrentsResponse {
 
 async function queryCurrents(
   fetchStrategy: ThemeConfig["fetch"],
-  pageSize = 15
+  opts: { pageSize?: number; country?: string } = {}
 ): Promise<Article[]> {
   const apiKey = process.env.CURRENTS_API_KEY;
   if (!apiKey) {
@@ -50,11 +50,15 @@ async function queryCurrents(
     );
   }
 
+  const { pageSize = 15, country } = opts;
   const isSearch = fetchStrategy.kind === "search";
   const url = new URL(`${CURRENTS_BASE}/${isSearch ? "search" : "latest-news"}`);
   url.searchParams.set("apiKey", apiKey);
   url.searchParams.set("language", FETCH_LANGUAGE);
   url.searchParams.set("page_size", String(pageSize));
+  // Pas de filtre pays par défaut : on omet simplement le paramètre pour
+  // couvrir tous les pays. Uniquement ajouté si l'utilisateur en choisit un.
+  if (country) url.searchParams.set("country", country);
 
   if (isSearch) {
     // IMPORTANT : "query" (pas "keywords") pour que la syntaxe booléenne
@@ -90,15 +94,15 @@ async function queryCurrents(
   }));
 }
 
-export async function fetchNews(theme: ThemeConfig): Promise<Article[]> {
-  const articles = await queryCurrents(theme.fetch);
+export async function fetchNews(theme: ThemeConfig, country?: string): Promise<Article[]> {
+  const articles = await queryCurrents(theme.fetch, { country });
   return articles.map((a) => ({ ...a, theme: theme.id }));
 }
 
 // Recherche libre sur tous les articles (pas liée à un thème précis) : ce
-// qui alimente la barre de recherche du site.
-export async function searchArticles(query: string): Promise<Article[]> {
-  const articles = await queryCurrents({ kind: "search", value: query });
+// qui alimente la barre de recherche du site et le chat de découverte.
+export async function searchArticles(query: string, country?: string): Promise<Article[]> {
+  const articles = await queryCurrents({ kind: "search", value: query }, { country });
   return articles.map((a) => ({ ...a, theme: "search-results" }));
 }
 
@@ -110,7 +114,7 @@ export async function fetchReferences(
   max = 2
 ): Promise<Array<{ title: string; url: string; source: string }>> {
   try {
-    const articles = await queryCurrents({ kind: "search", value: keywords }, max);
+    const articles = await queryCurrents({ kind: "search", value: keywords }, { pageSize: max });
     return articles.slice(0, max).map((a) => ({
       title: a.title,
       url: a.url,

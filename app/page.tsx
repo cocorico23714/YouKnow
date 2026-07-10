@@ -8,6 +8,7 @@ import Header from "@/components/Header";
 import Hero from "@/components/Hero";
 import Sidebar from "@/components/Sidebar";
 import NewsCard from "@/components/NewsCard";
+import GlobalChat from "@/components/GlobalChat";
 
 type SectionState =
   | { status: "loading" }
@@ -18,6 +19,7 @@ export default function Home() {
   const [activeTheme, setActiveTheme] = useState<ThemeId>("latest");
   const [searchQuery, setSearchQuery] = useState<string | null>(null);
   const [uiLang, setUiLang] = useState<UILang>("fr");
+  const [country, setCountry] = useState("");
   const [state, setState] = useState<SectionState>({ status: "loading" });
 
   // Les articles sont TOUJOURS récupérés en anglais (voir lib/newsApi.ts) :
@@ -26,9 +28,10 @@ export default function Home() {
     let cancelled = false;
     setState({ status: "loading" });
 
+    const countryParam = country ? `&country=${country}` : "";
     const url = searchQuery
-      ? `/api/news?q=${encodeURIComponent(searchQuery)}`
-      : `/api/news?theme=${activeTheme}`;
+      ? `/api/news?q=${encodeURIComponent(searchQuery)}${countryParam}`
+      : `/api/news?theme=${activeTheme}${countryParam}`;
 
     fetch(url)
       .then(async (res) => {
@@ -48,7 +51,7 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [activeTheme, searchQuery]);
+  }, [activeTheme, searchQuery, country]);
 
   const theme = getTheme(activeTheme);
   const isLatest = !searchQuery && activeTheme === "latest";
@@ -124,9 +127,17 @@ export default function Home() {
 
   return (
     <main className="min-h-screen bg-paper-soft">
-      <Header onSearch={setSearchQuery} lang={uiLang} onLangChange={setUiLang} />
+      <Header
+        onSearch={setSearchQuery}
+        lang={uiLang}
+        onLangChange={setUiLang}
+        country={country}
+        onCountryChange={setCountry}
+      />
 
-      <div className="max-w-7xl mx-auto px-6 py-8 flex flex-col md:flex-row gap-8">
+      <GlobalChat lang={uiLang} country={country} />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col md:flex-row gap-6 md:gap-8">
         <Sidebar active={activeTheme} onSelect={handleSelectTheme} lang={uiLang} />
 
         <div className="flex-1 min-w-0">

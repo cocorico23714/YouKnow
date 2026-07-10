@@ -79,7 +79,7 @@ export default function NewsCard({
         <img
           src={article.image}
           alt=""
-          className={`w-full object-cover ${featured ? "h-64" : "h-36"}`}
+          className="w-full aspect-video object-cover"
         />
       )}
 
@@ -127,7 +127,9 @@ export default function NewsCard({
             : t(lang, "reviewExplanations")}
         </button>
 
-        {panelOpen && <ViewsPanel state={analysis} lang={lang} />}
+        {panelOpen && (
+          <ViewsPanel state={analysis} lang={lang} onClose={() => setPanelOpen(false)} />
+        )}
 
         <button
           onClick={() => setChatOpen((v) => !v)}

@@ -46,7 +46,16 @@ const fr: Dict = {
   pillarScenariosBody: "Des pistes pour anticiper la suite, toujours présentées comme des hypothèses.",
   errorLoadNews: "Impossible de charger les actualités :",
   errorCheckKey: "Vérifie que NEWSDATA_API_KEY est bien défini dans .env.local.",
-  translating: "Traduction en cours..."
+  translating: "Traduction en cours...",
+  discoverButton: "💬 Errol",
+  discoverTitle: "Errol — retrouver un article",
+  discoverHint: "Parle-moi d'un sujet, d'une personne, d'une entreprise — je retrouve les articles qui en parlent.",
+  discoverEmptyHint: "Essaie par exemple : \"Que dit-on sur Mbappé ?\"",
+  discoverPlaceholder: "De quoi veux-tu parler ?",
+  discoverFoundArticles: "Articles trouvés",
+  noArticlesFound: "Aucun article trouvé pour ce sujet.",
+  countryAll: "Tous les pays",
+  countryLabel: "Pays"
 };
 
 const en: Dict = {
@@ -88,7 +97,16 @@ const en: Dict = {
   pillarScenariosBody: "Ways to anticipate what's next, always framed as hypotheses.",
   errorLoadNews: "Couldn't load the news:",
   errorCheckKey: "Check that NEWSDATA_API_KEY is set in .env.local.",
-  translating: "Translating..."
+  translating: "Translating...",
+  discoverButton: "💬 Errol",
+  discoverTitle: "Errol — find an article",
+  discoverHint: "Tell me about a topic, a person, a company — I'll find articles about it.",
+  discoverEmptyHint: "Try for example: \"What's being said about Mbappé?\"",
+  discoverPlaceholder: "What do you want to talk about?",
+  discoverFoundArticles: "Articles found",
+  noArticlesFound: "No article found for this topic.",
+  countryAll: "All countries",
+  countryLabel: "Country"
 };
 
 const dictionaries: Record<UILang, Dict> = { fr, en };

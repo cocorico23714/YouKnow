@@ -12,10 +12,12 @@ type PanelState =
 
 export default function ViewsPanel({
   state,
-  lang
+  lang,
+  onClose
 }: {
   state: PanelState;
   lang: UILang;
+  onClose: () => void;
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -42,7 +44,16 @@ export default function ViewsPanel({
 
   return (
     <div className="mt-4">
-      <p className="text-xs text-ink-muted mb-2">{t(lang, "explanationsLabel")}</p>
+      <div className="flex items-center justify-between mb-2">
+        <p className="text-xs text-ink-muted">{t(lang, "explanationsLabel")}</p>
+        <button
+          onClick={onClose}
+          className="text-xs text-ink-muted hover:text-ink shrink-0"
+          aria-label={t(lang, "hideExplanations")}
+        >
+          ✕ {t(lang, "hideExplanations")}
+        </button>
+      </div>
       <div className="flex flex-wrap gap-2 mb-3">
         {views.map((v, i) => (
           <button
