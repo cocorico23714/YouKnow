@@ -39,6 +39,52 @@ interface CurrentsResponse {
   news: CurrentsArticle[];
 }
 
+// Récupère la vraie liste des codes pays acceptés par Currents, directement
+// depuis l'API — plutôt que de deviner et risquer une erreur 400 avec un
+// code non supporté. Cette liste change rarement (voir TTL.COUNTRIES).
+export async function fetchAvailableCountries(): Promise<string[]> {
+  const apiKey = process.env.CURRENTS_API_KEY;
+  if (!apiKey) {
+    throw new Error("CURRENTS_API_KEY manquant.");
+  }
+
+  const res = await fetch(
+    `${CURRENTS_BASE}/available/regions?apiKey=${apiKey}`,
+    { cache: "no-store" }
+  );
+
+  if (!res.ok) {
+    throw new Error(`Currents API (regions) a répondu ${res.status}.`);
+  }
+
+  const data: unknown = await res.json();
+
+  // Le nom exact du champ n'est pas garanti par la documentation publique :
+  // on cherche défensivement le premier tableau de chaînes plausible.
+  const candidates = ["regions", "countries", "data", "result"] as const;
+  let raw: unknown[] = [];
+  if (data && typeof data === "object") {
+    for (const key of candidates) {
+      const value = (data as Record<string, unknown>)[key];
+      if (Array.isArray(value)) {
+        raw = value;
+        break;
+      }
+    }
+  }
+
+  const codes = raw
+    .map((v) => (typeof v === "string" ? v : (v as { code?: string })?.code))
+    .filter((v): v is string => typeof v === "string" && v.length === 2)
+    .map((v) => v.toUpperCase());
+
+  if (codes.length === 0) {
+    throw new Error("Liste de pays vide ou format de réponse inattendu.");
+  }
+
+  return Array.from(new Set(codes)).sort();
+}
+
 async function queryCurrents(
   fetchStrategy: ThemeConfig["fetch"],
   opts: { pageSize?: number; country?: string } = {}
@@ -73,6 +119,28 @@ async function queryCurrents(
 
   if (!res.ok) {
     const body = await res.text().catch(() => "");
+    // Currents n'accepte qu'une liste fermée de codes pays. Si jamais un
+    // code passe le filtre du dropdown mais est quand même rejeté (liste
+    // qui change, faute de frappe...), on dégrade proprement en relançant
+    // la même requête sans le filtre pays plutôt que de casser la page.
+    if (res.status === 400 && country && body.includes('"country"')) {
+      const retryUrl = new URL(url.toString());
+      retryUrl.searchParams.delete("country");
+      const retryRes = await fetch(retryUrl.toString(), { cache: "no-store" });
+      if (retryRes.ok) {
+        const retryData: CurrentsResponse = await retryRes.json();
+        return (retryData.news ?? []).map((a) => ({
+          id: hashId(a.url),
+          title: a.title,
+          description: a.description ?? "",
+          url: a.url,
+          image: a.image && a.image !== "None" ? a.image : undefined,
+          publishedAt: a.published,
+          source: { name: a.author?.trim() || hostnameFrom(a.url) },
+          theme: ""
+        }));
+      }
+    }
     throw new Error(
       `Currents API a répondu ${res.status} ${res.statusText}. ${body.slice(0, 200)}`
     );

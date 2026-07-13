@@ -27,5 +27,6 @@ export function cacheSet<T>(key: string, value: T, ttlMs: number): void {
 
 export const TTL = {
   NEWS: 10 * 60 * 1000, // 10 minutes : les flux d'actu changent vite
-  ANALYSIS: 6 * 60 * 60 * 1000 // 6 heures : l'analyse d'un article donné ne change pas
+  ANALYSIS: 6 * 60 * 60 * 1000, // 6 heures : l'analyse d'un article donné ne change pas
+  COUNTRIES: 24 * 60 * 60 * 1000 // 24 heures : la liste des pays disponibles change rarement
 };
