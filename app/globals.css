@@ -11,6 +11,23 @@ body {
   color: #FFFFFF;
 }
 
+body {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+select,
+input {
+  transition: border-color 150ms ease;
+}
+
+button {
+  transition: opacity 150ms ease, background-color 150ms ease, transform 150ms ease;
+}
+button:active {
+  transform: scale(0.97);
+}
+
 .font-feature-tnum {
   font-variant-numeric: tabular-nums;
 }

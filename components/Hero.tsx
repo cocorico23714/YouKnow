@@ -2,7 +2,10 @@ import { t, type UILang } from "@/lib/i18n";
 
 export default function Hero({ lang }: { lang: UILang }) {
   return (
-    <div className="bg-paper rounded-2xl shadow-sm border border-line/60 p-6 md:p-8 mb-8">
+    <div
+      className="rounded-2xl shadow-sm border border-line/60 p-6 md:p-8 mb-8"
+      style={{ background: "linear-gradient(135deg, #FFFFFF 0%, #F0F8FA 100%)" }}
+    >
       <p className="text-xs uppercase tracking-wider text-accent font-medium mb-2">
         {t(lang, "heroKicker")}
       </p>

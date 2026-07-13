@@ -21,7 +21,14 @@ interface ErrolChatProps {
   lang: UILang;
 }
 
-const LANG_NAMES: Record<UILang, string> = { fr: "français", en: "anglais" };
+const LANG_NAMES: Record<UILang, string> = {
+  fr: "français",
+  en: "anglais",
+  de: "allemand",
+  zh: "chinois (mandarin)",
+  it: "italien",
+  es: "espagnol"
+};
 
 export default function ErrolChat({ article, analysis, lang }: ErrolChatProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -47,7 +54,13 @@ export default function ErrolChat({ article, analysis, lang }: ErrolChatProps) {
         body: JSON.stringify({
           article: { ...article, replyLangName: LANG_NAMES[lang] },
           analysis: analysis
-            ? { views: analysis.views.map((v) => ({ label: v.label, text: v.text })), conclusion: analysis.conclusion }
+            ? {
+                views: analysis.views.map((v) => ({
+                  label: v.label,
+                  text: `${v.mechanism} ${v.probableCause} ${v.potentialConsequence}`
+                })),
+                conclusion: analysis.conclusion
+              }
             : undefined,
           messages: nextMessages
         })
@@ -64,9 +77,13 @@ export default function ErrolChat({ article, analysis, lang }: ErrolChatProps) {
 
   return (
     <div className="mt-4 border border-line rounded-xl bg-paper-soft overflow-hidden">
-      <div className="px-4 py-2.5 border-b border-line bg-paper">
-        <p className="text-sm font-medium text-ink">{t(lang, "chatWithErrol").replace("💬 ", "")}</p>
-        <p className="text-xs text-ink-muted">{t(lang, "chatHint")}</p>
+      <div className="px-4 py-2.5 border-b border-line bg-paper flex items-center gap-2">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/errol-icon.svg" alt="" className="w-5 h-5 shrink-0" />
+        <div>
+          <p className="text-sm font-medium text-ink">{t(lang, "chatWithErrol").replace("💬 ", "")}</p>
+          <p className="text-xs text-ink-muted">{t(lang, "chatHint")}</p>
+        </div>
       </div>
 
       <div className="max-h-72 overflow-y-auto px-4 py-3 space-y-3">

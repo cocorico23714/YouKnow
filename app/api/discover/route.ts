@@ -3,7 +3,7 @@ import { discoverChat, type ChatMessage } from "@/lib/discoverChat";
 import { searchArticles } from "@/lib/newsApi";
 
 export async function POST(req: NextRequest) {
-  let body: { messages?: ChatMessage[]; country?: string };
+  let body: { messages?: ChatMessage[]; country?: string; replyLangName?: string };
 
   try {
     body = await req.json();
@@ -11,14 +11,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Corps de requête invalide." }, { status: 400 });
   }
 
-  const { messages, country } = body;
+  const { messages, country, replyLangName } = body;
 
   if (!messages || messages.length === 0) {
     return NextResponse.json({ error: "Champ requis manquant : messages." }, { status: 400 });
   }
 
   try {
-    const { reply, searchQuery } = await discoverChat(messages);
+    const { reply, searchQuery } = await discoverChat(messages, replyLangName);
 
     let articles: Awaited<ReturnType<typeof searchArticles>> = [];
     if (searchQuery) {

@@ -73,7 +73,7 @@ export default function NewsCard({
   }
 
   return (
-    <article className="bg-paper rounded-2xl overflow-hidden flex flex-col border border-line/60 shadow-sm hover:shadow-md transition-shadow duration-200">
+    <article className="bg-paper rounded-2xl overflow-hidden flex flex-col border border-line/60 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
       {article.image && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -133,9 +133,13 @@ export default function NewsCard({
 
         <button
           onClick={() => setChatOpen((v) => !v)}
-          className="block mt-3 text-sm text-accent hover:underline text-left"
+          className="flex items-center gap-1.5 mt-3 text-sm text-accent hover:underline text-left"
         >
-          {chatOpen ? t(lang, "closeChat") : t(lang, "chatWithErrol")}
+          {!chatOpen && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src="/errol-icon.svg" alt="" className="w-4 h-4" />
+          )}
+          {chatOpen ? t(lang, "closeChat") : t(lang, "chatWithErrol").replace("💬 ", "")}
         </button>
         {chatOpen && (
           <ErrolChat

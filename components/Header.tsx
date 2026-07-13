@@ -107,18 +107,19 @@ export default function Header({
             ))}
           </select>
 
-          <div className="flex items-center gap-1 bg-paper-soft border border-line-strong rounded-full p-1">
-            {UI_LANGS.map((l) => (
-              <button
-                key={l.code}
-                onClick={() => onLangChange(l.code)}
-                className={`text-xs px-3 py-1 rounded-full transition-colors ${
-                  lang === l.code ? "bg-accent text-white" : "text-ink-secondary hover:text-ink"
-                }`}
-              >
-                {l.label}
-              </button>
-            ))}
+          <div className="flex items-center gap-1 bg-paper-soft border border-line-strong rounded-full px-1">
+            <select
+              value={lang}
+              onChange={(e) => onLangChange(e.target.value as UILang)}
+              className="text-xs bg-transparent px-2 py-2 focus:outline-none"
+              aria-label="Langue"
+            >
+              {UI_LANGS.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
       </div>

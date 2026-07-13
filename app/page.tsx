@@ -9,6 +9,8 @@ import Hero from "@/components/Hero";
 import Sidebar from "@/components/Sidebar";
 import NewsCard from "@/components/NewsCard";
 import GlobalChat from "@/components/GlobalChat";
+import MarketTicker from "@/components/MarketTicker";
+import EconomicSnapshot from "@/components/economicsnapshot";
 
 type SectionState =
   | { status: "loading" }
@@ -163,6 +165,20 @@ export default function Home() {
                   {displayTheme.context}
                 </p>
               </div>
+
+              {activeTheme === "marches-financiers" && <MarketTicker lang={uiLang} />}
+              {theme.dataIndicators && theme.dataIndicators.length > 0 && (
+                <EconomicSnapshot
+                  countryCode={
+                    activeTheme === "economie-mondiale"
+                      ? country || theme.dataCountryDefault || "WLD"
+                      : theme.dataCountryDefault || "WLD"
+                  }
+                  indicatorCodes={theme.dataIndicators}
+                  whoIndicatorCodes={theme.whoIndicators}
+                  lang={uiLang}
+                />
+              )}
             </>
           )}
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { ErrolAnalysis } from "@/lib/types";
+import type { ErrolAnalysis, Scenario } from "@/lib/types";
 import { t, type UILang } from "@/lib/i18n";
 
 type PanelState =
@@ -9,6 +9,12 @@ type PanelState =
   | { status: "loading" }
   | { status: "error"; message: string }
   | { status: "done"; data: ErrolAnalysis };
+
+const PROBABILITY_STYLE: Record<Scenario["probability"], string> = {
+  "Élevée": "bg-emerald-50 text-emerald-800 border-emerald-200",
+  "Modérée": "bg-amber-50 text-amber-800 border-amber-200",
+  "Faible mais à surveiller": "bg-ink/5 text-ink-secondary border-line-strong"
+};
 
 export default function ViewsPanel({
   state,
@@ -54,6 +60,7 @@ export default function ViewsPanel({
           ✕ {t(lang, "hideExplanations")}
         </button>
       </div>
+
       <div className="flex flex-wrap gap-2 mb-3">
         {views.map((v, i) => (
           <button
@@ -70,15 +77,33 @@ export default function ViewsPanel({
         ))}
       </div>
 
-      <div className="bg-paper-soft rounded-md p-4">
-        <p className="text-sm text-ink leading-relaxed">{active.text}</p>
+      {/* Vue structurée en 3 temps : mécanisme -> cause probable -> conséquence potentielle.
+          Plus dense qu'un simple paragraphe, mais bien plus lisible pour un lecteur
+          qui veut comprendre le raisonnement, pas juste sa conclusion. */}
+      <div className="bg-paper-soft rounded-md p-4 space-y-3">
+        <div>
+          <p className="text-[11px] uppercase tracking-wider text-ink-muted mb-1">
+            {t(lang, "mechanismLabel")}
+          </p>
+          <p className="text-sm text-ink leading-relaxed">{active.mechanism}</p>
+        </div>
+        <div className="pt-2 border-t border-line/60">
+          <p className="text-[11px] uppercase tracking-wider text-accent mb-1">
+            {t(lang, "probableCauseLabel")}
+          </p>
+          <p className="text-sm text-ink leading-relaxed">{active.probableCause}</p>
+        </div>
+        <div className="pt-2 border-t border-line/60">
+          <p className="text-[11px] uppercase tracking-wider text-ink-muted mb-1">
+            {t(lang, "potentialConsequenceLabel")}
+          </p>
+          <p className="text-sm text-ink leading-relaxed">{active.potentialConsequence}</p>
+        </div>
       </div>
 
       {active.references.length > 0 && (
         <div className="mt-3">
-          <p className="text-xs text-ink-muted mb-1.5">
-            {t(lang, "referencesLabel")}
-          </p>
+          <p className="text-xs text-ink-muted mb-1.5">{t(lang, "referencesLabel")}</p>
           <ul className="space-y-1">
             {active.references.map((ref, i) => (
               <li key={i}>
@@ -99,10 +124,17 @@ export default function ViewsPanel({
       {scenarios.length > 0 && (
         <div className="mt-5">
           <p className="text-xs text-ink-muted mb-2">{t(lang, "scenariosLabel")}</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {scenarios.map((s, i) => (
               <div key={i} className="border border-line rounded-md p-3 bg-paper">
-                <p className="text-xs font-medium text-accent mb-1">{s.label}</p>
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <p className="text-xs font-medium text-ink">{s.label}</p>
+                  <span
+                    className={`text-[10px] px-1.5 py-0.5 rounded border shrink-0 ${PROBABILITY_STYLE[s.probability] ?? PROBABILITY_STYLE["Modérée"]}`}
+                  >
+                    {s.probability}
+                  </span>
+                </div>
                 <p className="text-sm text-ink leading-relaxed">{s.text}</p>
               </div>
             ))}

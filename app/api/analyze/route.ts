@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateErrolAnalysis } from "@/lib/errolAnalysis";
 import { fetchReferences } from "@/lib/newsApi";
+import { fetchEconomicIndicators, formatIndicatorsAsText } from "@/lib/providers/worldbank";
 import { cacheGet, cacheSet, TTL } from "@/lib/cache";
 import { getThemeByIdString } from "@/lib/themes";
 import type { ErrolAnalysis } from "@/lib/types";
@@ -37,12 +38,29 @@ export async function POST(req: NextRequest) {
 
   const themeConfig = theme ? getThemeByIdString(theme) : undefined;
 
+  // Si le thème a des indicateurs World Bank associés, on les récupère pour
+  // ancrer l'analyse sur de vraies données plutôt que de la pure spéculation.
+  // Échec silencieux : une analyse sans données chiffrées reste utile.
+  let dataContext: string | undefined;
+  if (themeConfig?.dataIndicators?.length) {
+    try {
+      const indicators = await fetchEconomicIndicators(
+        themeConfig.dataCountryDefault ?? "WLD",
+        themeConfig.dataIndicators
+      );
+      dataContext = formatIndicatorsAsText(indicators) || undefined;
+    } catch (err) {
+      console.error(`[api/analyze] données World Bank indisponibles pour ${theme} :`, err);
+    }
+  }
+
   try {
     const raw = await generateErrolAnalysis({
       title,
       description: description ?? "",
       source: { name: source?.name ?? "Source inconnue" },
-      themeLabel: themeConfig?.label ?? "Général"
+      themeLabel: themeConfig?.label ?? "Général",
+      dataContext
     });
 
     // Une recherche Currents par vue pour obtenir des sources réelles,
@@ -55,7 +73,9 @@ export async function POST(req: NextRequest) {
     const analysis: ErrolAnalysis = {
       views: raw.views.map((v, i) => ({
         label: v.label,
-        text: v.text,
+        mechanism: v.mechanism,
+        probableCause: v.probableCause,
+        potentialConsequence: v.potentialConsequence,
         references: referencesPerView[i]
       })),
       scenarios: raw.scenarios,

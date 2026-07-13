@@ -22,12 +22,15 @@ export interface Reference {
 
 export interface Scenario {
   label: string;
+  probability: "Élevée" | "Modérée" | "Faible mais à surveiller";
   text: string;
 }
 
 export interface AnalysisView {
   label: string;
-  text: string;
+  mechanism: string;
+  probableCause: string;
+  potentialConsequence: string;
   references: Reference[];
 }
 

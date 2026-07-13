@@ -10,6 +10,15 @@ interface ChatMessage {
   articles?: Article[];
 }
 
+const LANG_NAMES: Record<UILang, string> = {
+  fr: "français",
+  en: "anglais",
+  de: "allemand",
+  zh: "chinois (mandarin)",
+  it: "italien",
+  es: "espagnol"
+};
+
 export default function GlobalChat({ lang, country }: { lang: UILang; country: string }) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -32,7 +41,8 @@ export default function GlobalChat({ lang, country }: { lang: UILang; country: s
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           messages: nextMessages.map((m) => ({ role: m.role, content: m.content })),
-          country: country || undefined
+          country: country || undefined,
+          replyLangName: LANG_NAMES[lang]
         })
       });
       const json = await res.json();
@@ -58,16 +68,26 @@ export default function GlobalChat({ lang, country }: { lang: UILang; country: s
     <>
       <button
         onClick={() => setOpen((v) => !v)}
-        className="fixed bottom-5 right-5 z-40 bg-accent text-white text-sm px-5 py-3 rounded-full shadow-lg hover:bg-accent/90 transition-colors"
+        className="fixed bottom-5 right-5 z-40 bg-accent text-white w-14 h-14 rounded-full shadow-lg hover:bg-accent/90 transition-colors flex items-center justify-center"
+        aria-label={t(lang, "discoverButton")}
       >
-        {open ? "✕" : t(lang, "discoverButton")}
+        {open ? (
+          <span className="text-xl">✕</span>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src="/errol-icon.svg" alt="" className="w-8 h-8" />
+        )}
       </button>
 
       {open && (
         <div className="fixed bottom-20 right-5 z-40 w-[90vw] max-w-sm sm:w-96 bg-paper rounded-2xl shadow-xl border border-line/60 flex flex-col max-h-[70vh]">
-          <div className="px-4 py-3 border-b border-line">
-            <p className="text-sm font-medium text-ink">{t(lang, "discoverTitle")}</p>
-            <p className="text-xs text-ink-muted mt-0.5">{t(lang, "discoverHint")}</p>
+          <div className="px-4 py-3 border-b border-line flex items-center gap-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/errol-icon.svg" alt="" className="w-6 h-6 shrink-0" />
+            <div>
+              <p className="text-sm font-medium text-ink">{t(lang, "discoverTitle")}</p>
+              <p className="text-xs text-ink-muted mt-0.5">{t(lang, "discoverHint")}</p>
+            </div>
           </div>
 
           <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 min-h-[200px]">

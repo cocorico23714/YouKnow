@@ -1,176 +1,95 @@
 import type { Article } from "./types";
 import type { ThemeConfig } from "./themes";
+import { fetchCurrents, fetchAvailableCountries } from "./providers/currents";
+import { fetchNewsData } from "./providers/newsdata";
+import { fetchGdelt } from "./providers/gdelt";
+import { fetchTheNewsApi } from "./providers/thenewsapi";
+import { fetchMarketaux } from "./providers/marketaux";
+import { fetchGNews } from "./providers/gnews";
 
-const CURRENTS_BASE = "https://api.currentsapi.services/v2";
+export { fetchAvailableCountries };
 
-// La récupération est TOUJOURS en anglais (voir aussi lib/themes.ts) : le
-// choix de langue de l'utilisateur ne change jamais quels articles sont
-// récupérés, seulement leur traduction à l'affichage (lib/translate.ts).
-const FETCH_LANGUAGE = "en";
+const PROVIDER_LABELS = ["Currents", "NewsData.io", "GDELT", "TheNewsAPI", "Marketaux", "GNews"];
 
-function hashId(input: string): string {
-  let hash = 0;
-  for (let i = 0; i < input.length; i++) {
-    hash = (hash << 5) - hash + input.charCodeAt(i);
-    hash |= 0;
+// Deux articles publiés par des fournisseurs différents peuvent avoir des
+// URLs légèrement différentes (tracking params, redirection) : on
+// déduplique par URL normalisée ET par titre normalisé pour rattraper les
+// cas restants (syndication, republication).
+function dedupeArticles(articles: Article[]): Article[] {
+  const seenUrls = new Set<string>();
+  const seenTitles = new Set<string>();
+  const result: Article[] = [];
+
+  for (const a of articles) {
+    const urlKey = a.url
+      .replace(/^https?:\/\/(www\.)?/, "")
+      .replace(/\/+$/, "")
+      .toLowerCase();
+    const titleKey = a.title.toLowerCase().trim().slice(0, 60);
+
+    if (seenUrls.has(urlKey) || seenTitles.has(titleKey)) continue;
+    seenUrls.add(urlKey);
+    seenTitles.add(titleKey);
+    result.push(a);
   }
-  return Math.abs(hash).toString(36);
+
+  return result;
 }
 
-function hostnameFrom(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return "Source inconnue";
-  }
+function mergeAndSort(lists: Article[][], limit = 20): Article[] {
+  const merged = dedupeArticles(lists.flat());
+  merged.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
+  return merged.slice(0, limit);
 }
 
-interface CurrentsArticle {
-  title: string;
-  description: string;
-  url: string;
-  author: string | null;
-  image: string | null;
-  published: string;
-}
-
-interface CurrentsResponse {
-  status: string;
-  news: CurrentsArticle[];
-}
-
-// Récupère la vraie liste des codes pays acceptés par Currents, directement
-// depuis l'API — plutôt que de deviner et risquer une erreur 400 avec un
-// code non supporté. Cette liste change rarement (voir TTL.COUNTRIES).
-export async function fetchAvailableCountries(): Promise<string[]> {
-  const apiKey = process.env.CURRENTS_API_KEY;
-  if (!apiKey) {
-    throw new Error("CURRENTS_API_KEY manquant.");
-  }
-
-  const res = await fetch(
-    `${CURRENTS_BASE}/available/regions?apiKey=${apiKey}`,
-    { cache: "no-store" }
-  );
-
-  if (!res.ok) {
-    throw new Error(`Currents API (regions) a répondu ${res.status}.`);
-  }
-
-  const data: unknown = await res.json();
-
-  // Le nom exact du champ n'est pas garanti par la documentation publique :
-  // on cherche défensivement le premier tableau de chaînes plausible.
-  const candidates = ["regions", "countries", "data", "result"] as const;
-  let raw: unknown[] = [];
-  if (data && typeof data === "object") {
-    for (const key of candidates) {
-      const value = (data as Record<string, unknown>)[key];
-      if (Array.isArray(value)) {
-        raw = value;
-        break;
-      }
-    }
-  }
-
-  const codes = raw
-    .map((v) => (typeof v === "string" ? v : (v as { code?: string })?.code))
-    .filter((v): v is string => typeof v === "string" && v.length === 2)
-    .map((v) => v.toUpperCase());
-
-  if (codes.length === 0) {
-    throw new Error("Liste de pays vide ou format de réponse inattendu.");
-  }
-
-  return Array.from(new Set(codes)).sort();
-}
-
-async function queryCurrents(
-  fetchStrategy: ThemeConfig["fetch"],
-  opts: { pageSize?: number; country?: string } = {}
+// Interroge les trois fournisseurs en parallèle. Si l'un échoue (quota
+// dépassé, panne, clé absente), les autres continuent de fournir des
+// résultats — la page ne casse que si les TROIS échouent en même temps.
+async function fetchFromAllProviders(
+  currentsFetch: { kind: "category" | "search"; value: string },
+  textQuery: string,
+  country?: string
 ): Promise<Article[]> {
-  const apiKey = process.env.CURRENTS_API_KEY;
-  if (!apiKey) {
-    throw new Error(
-      "CURRENTS_API_KEY manquant. Ajoute ta clé dans .env.local (voir .env.example)."
-    );
-  }
+  const results = await Promise.allSettled([
+    fetchCurrents(currentsFetch, { country }),
+    fetchNewsData(textQuery, { country }),
+    fetchGdelt(textQuery),
+    fetchTheNewsApi(textQuery),
+    fetchMarketaux(textQuery),
+    fetchGNews(textQuery)
+  ]);
 
-  const { pageSize = 15, country } = opts;
-  const isSearch = fetchStrategy.kind === "search";
-  const url = new URL(`${CURRENTS_BASE}/${isSearch ? "search" : "latest-news"}`);
-  url.searchParams.set("apiKey", apiKey);
-  url.searchParams.set("language", FETCH_LANGUAGE);
-  url.searchParams.set("page_size", String(pageSize));
-  // Pas de filtre pays par défaut : on omet simplement le paramètre pour
-  // couvrir tous les pays. Uniquement ajouté si l'utilisateur en choisit un.
-  if (country) url.searchParams.set("country", country);
+  const lists: Article[][] = [];
+  const errors: string[] = [];
 
-  if (isSearch) {
-    // IMPORTANT : "query" (pas "keywords") pour que la syntaxe booléenne
-    // AND/OR/NOT/parenthèses de nos thèmes soit vraiment interprétée comme
-    // telle — "keywords" ne fait qu'une recherche de termes simple.
-    url.searchParams.set("query", fetchStrategy.value);
-  } else {
-    url.searchParams.set("category", fetchStrategy.value);
-  }
-
-  const res = await fetch(url.toString(), { cache: "no-store" });
-
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    // Currents n'accepte qu'une liste fermée de codes pays. Si jamais un
-    // code passe le filtre du dropdown mais est quand même rejeté (liste
-    // qui change, faute de frappe...), on dégrade proprement en relançant
-    // la même requête sans le filtre pays plutôt que de casser la page.
-    if (res.status === 400 && country && body.includes('"country"')) {
-      const retryUrl = new URL(url.toString());
-      retryUrl.searchParams.delete("country");
-      const retryRes = await fetch(retryUrl.toString(), { cache: "no-store" });
-      if (retryRes.ok) {
-        const retryData: CurrentsResponse = await retryRes.json();
-        return (retryData.news ?? []).map((a) => ({
-          id: hashId(a.url),
-          title: a.title,
-          description: a.description ?? "",
-          url: a.url,
-          image: a.image && a.image !== "None" ? a.image : undefined,
-          publishedAt: a.published,
-          source: { name: a.author?.trim() || hostnameFrom(a.url) },
-          theme: ""
-        }));
-      }
+  results.forEach((r, i) => {
+    if (r.status === "fulfilled") {
+      if (r.value.length > 0) lists.push(r.value);
+    } else {
+      errors.push(`${PROVIDER_LABELS[i]}: ${r.reason instanceof Error ? r.reason.message : String(r.reason)}`);
     }
-    throw new Error(
-      `Currents API a répondu ${res.status} ${res.statusText}. ${body.slice(0, 200)}`
-    );
+  });
+
+  if (lists.length === 0) {
+    throw new Error(errors.join(" | ") || "Tous les fournisseurs d'actualités ont échoué.");
+  }
+  if (errors.length > 0) {
+    console.error("[newsApi] fournisseur(s) en échec :", errors.join(" | "));
   }
 
-  const data: CurrentsResponse = await res.json();
-
-  return (data.news ?? []).map((a) => ({
-    id: hashId(a.url),
-    title: a.title,
-    description: a.description ?? "",
-    url: a.url,
-    // Currents ne renvoie pas de nom de source explicite : on utilise
-    // l'auteur s'il existe, sinon le nom de domaine de l'URL en repli.
-    image: a.image && a.image !== "None" ? a.image : undefined,
-    publishedAt: a.published,
-    source: { name: a.author?.trim() || hostnameFrom(a.url) },
-    theme: "" // renseigné par l'appelant
-  }));
+  return mergeAndSort(lists);
 }
 
 export async function fetchNews(theme: ThemeConfig, country?: string): Promise<Article[]> {
-  const articles = await queryCurrents(theme.fetch, { country });
+  const textQuery = theme.fetch.kind === "search" ? theme.fetch.value : (theme.fallbackQuery ?? theme.label);
+  const articles = await fetchFromAllProviders(theme.fetch, textQuery, country);
   return articles.map((a) => ({ ...a, theme: theme.id }));
 }
 
 // Recherche libre sur tous les articles (pas liée à un thème précis) : ce
 // qui alimente la barre de recherche du site et le chat de découverte.
 export async function searchArticles(query: string, country?: string): Promise<Article[]> {
-  const articles = await queryCurrents({ kind: "search", value: query }, { country });
+  const articles = await fetchFromAllProviders({ kind: "search", value: query }, query, country);
   return articles.map((a) => ({ ...a, theme: "search-results" }));
 }
 
@@ -182,7 +101,7 @@ export async function fetchReferences(
   max = 2
 ): Promise<Array<{ title: string; url: string; source: string }>> {
   try {
-    const articles = await queryCurrents({ kind: "search", value: keywords }, { pageSize: max });
+    const articles = await fetchFromAllProviders({ kind: "search", value: keywords }, keywords);
     return articles.slice(0, max).map((a) => ({
       title: a.title,
       url: a.url,
