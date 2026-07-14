@@ -28,7 +28,7 @@ function toIsoDate(seendate: string): string {
 // Aucune clé API : sert de source toujours disponible même si Currents ou
 // NewsData.io sont en panne ou à quota. Pas de champ description ni de
 // filtre pays natif — voir README pour le détail des compromis.
-export async function fetchGdelt(query: string, maxrecords = 15): Promise<Article[]> {
+export async function fetchGdelt(query: string, maxrecords = 50): Promise<Article[]> {
   const url = new URL(GDELT_BASE);
   url.searchParams.set("query", query);
   url.searchParams.set("mode", "artlist");

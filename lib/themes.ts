@@ -44,6 +44,9 @@ export interface ThemeConfig {
   // Codes OMS (Global Health Observatory) complémentaires — uniquement
   // pertinents pour les thèmes santé, voir lib/providers/who.ts.
   whoIndicators?: string[];
+  // Si vrai, les cotations boursières (Finnhub) sont ajoutées au contexte
+  // chiffré envoyé à l'IA pour ce thème.
+  includeMarketQuotes?: boolean;
   context: string;
 }
 
@@ -86,6 +89,7 @@ export const THEMES: ThemeConfig[] = [
   // Marchés & finance
   { id: "marches-financiers", label: "Marchés financiers", group: "Marchés & finance", ...COLORS.finance,
     fetch: { kind: "search", value: "(\"stock market\" OR \"financial markets\" OR \"wall street\" OR \"stock indices\")" },
+    includeMarketQuotes: true,
     context: "Les marchés financiers reflètent en temps réel la confiance des investisseurs dans l'économie mondiale : taux d'intérêt, tensions géopolitiques et résultats d'entreprises s'y répercutent presque instantanément. Comprendre leurs mouvements aide à anticiper des effets bien au-delà de la finance, jusqu'aux prix à la consommation et à l'emploi." },
   { id: "banques-centrales", label: "Banques centrales", group: "Marchés & finance", ...COLORS.finance,
     fetch: { kind: "search", value: "(\"central bank\" OR \"interest rates\" OR \"monetary policy\" OR \"federal reserve\")" },

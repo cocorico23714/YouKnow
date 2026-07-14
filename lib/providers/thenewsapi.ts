@@ -21,7 +21,7 @@ interface TheNewsApiResponse {
 // articles/requête selon la source consultée) : traité comme un fournisseur
 // "d'appoint" dans l'agrégateur, pas comme source principale. Si la clé
 // manque, ce fournisseur est simplement désactivé (liste vide).
-export async function fetchTheNewsApi(query: string, limit = 10): Promise<Article[]> {
+export async function fetchTheNewsApi(query: string, limit = 25): Promise<Article[]> {
   const apiKey = process.env.THENEWSAPI_KEY;
   if (!apiKey) return [];
 

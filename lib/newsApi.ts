@@ -36,7 +36,7 @@ function dedupeArticles(articles: Article[]): Article[] {
   return result;
 }
 
-function mergeAndSort(lists: Article[][], limit = 20): Article[] {
+function mergeAndSort(lists: Article[][], limit = 150): Article[] {
   const merged = dedupeArticles(lists.flat());
   merged.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
   return merged.slice(0, limit);

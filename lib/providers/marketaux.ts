@@ -20,7 +20,7 @@ interface MarketauxResponse {
 // surtout pour les thèmes liés à l'argent, quasi vide pour un thème comme
 // "Sport" ou "Éducation". Tier gratuit ~100 req/jour, sans carte bancaire.
 // Si la clé manque, ce fournisseur est simplement désactivé.
-export async function fetchMarketaux(query: string, limit = 10): Promise<Article[]> {
+export async function fetchMarketaux(query: string, limit = 25): Promise<Article[]> {
   const apiKey = process.env.MARKETAUX_API_KEY;
   if (!apiKey) return [];
 

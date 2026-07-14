@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { generateErrolAnalysis } from "@/lib/errolAnalysis";
 import { fetchReferences } from "@/lib/newsApi";
 import { fetchEconomicIndicators, formatIndicatorsAsText } from "@/lib/providers/worldbank";
+import { fetchWhoIndicators } from "@/lib/providers/who";
+import { fetchQuotes } from "@/lib/providers/finnhub";
+import { ISO2_TO_ISO3 } from "@/lib/countryCodes";
 import { cacheGet, cacheSet, TTL } from "@/lib/cache";
 import { getThemeByIdString } from "@/lib/themes";
 import type { ErrolAnalysis } from "@/lib/types";
@@ -38,21 +41,56 @@ export async function POST(req: NextRequest) {
 
   const themeConfig = theme ? getThemeByIdString(theme) : undefined;
 
-  // Si le thème a des indicateurs World Bank associés, on les récupère pour
-  // ancrer l'analyse sur de vraies données plutôt que de la pure spéculation.
-  // Échec silencieux : une analyse sans données chiffrées reste utile.
-  let dataContext: string | undefined;
+  // On combine jusqu'à 3 sources de données réelles pour ancrer l'analyse :
+  // World Bank (indicateurs économiques), OMS (santé, si le thème le prévoit
+  // et que le pays par défaut est mappable en ISO3), et Finnhub (cotations,
+  // si le thème le prévoit). Chaque échec est silencieux et indépendant —
+  // une analyse sans données chiffrées reste utile, mieux vaut ça que rien.
+  const contextParts: string[] = [];
+
   if (themeConfig?.dataIndicators?.length) {
     try {
       const indicators = await fetchEconomicIndicators(
         themeConfig.dataCountryDefault ?? "WLD",
         themeConfig.dataIndicators
       );
-      dataContext = formatIndicatorsAsText(indicators) || undefined;
+      const text = formatIndicatorsAsText(indicators);
+      if (text) contextParts.push(`World Bank — ${text}`);
     } catch (err) {
       console.error(`[api/analyze] données World Bank indisponibles pour ${theme} :`, err);
     }
   }
+
+  if (themeConfig?.whoIndicators?.length && themeConfig.dataCountryDefault) {
+    const iso3 = ISO2_TO_ISO3[themeConfig.dataCountryDefault];
+    if (iso3) {
+      try {
+        const who = await fetchWhoIndicators(iso3, themeConfig.whoIndicators);
+        if (who.length > 0) {
+          const text = who.map((w) => `${w.label} (${w.year}) : ${w.value}${w.unit}`).join(" ; ");
+          contextParts.push(`OMS — ${text}`);
+        }
+      } catch (err) {
+        console.error(`[api/analyze] données OMS indisponibles pour ${theme} :`, err);
+      }
+    }
+  }
+
+  if (themeConfig?.includeMarketQuotes) {
+    try {
+      const quotes = await fetchQuotes();
+      if (quotes.length > 0) {
+        const text = quotes
+          .map((q) => `${q.label} : ${q.price.toFixed(2)}$ (${q.percentChange >= 0 ? "+" : ""}${q.percentChange.toFixed(2)}%)`)
+          .join(" ; ");
+        contextParts.push(`Cotations Finnhub (~20 min de délai) — ${text}`);
+      }
+    } catch (err) {
+      console.error(`[api/analyze] cotations Finnhub indisponibles pour ${theme} :`, err);
+    }
+  }
+
+  const dataContext = contextParts.length > 0 ? contextParts.join(" | ") : undefined;
 
   try {
     const raw = await generateErrolAnalysis({

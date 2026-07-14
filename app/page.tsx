@@ -9,37 +9,54 @@ import Hero from "@/components/Hero";
 import Sidebar from "@/components/Sidebar";
 import NewsCard from "@/components/NewsCard";
 import GlobalChat from "@/components/GlobalChat";
+import FeedbackButton from "@/components/FeedbackButton";
 import MarketTicker from "@/components/MarketTicker";
 import EconomicSnapshot from "@/components/economicsnapshot";
 
 type SectionState =
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "done"; articles: Article[] };
+  | { status: "done"; articles: Article[]; totalPages: number; totalArticles: number };
 
 export default function Home() {
   const [activeTheme, setActiveTheme] = useState<ThemeId>("latest");
   const [searchQuery, setSearchQuery] = useState<string | null>(null);
   const [uiLang, setUiLang] = useState<UILang>("fr");
   const [country, setCountry] = useState("");
+  const [page, setPage] = useState(1);
   const [state, setState] = useState<SectionState>({ status: "loading" });
 
+  // Remet à la page 1 dès que le thème, la recherche ou le pays changent.
+  useEffect(() => {
+    setPage(1);
+  }, [activeTheme, searchQuery, country]);
+
   // Les articles sont TOUJOURS récupérés en anglais (voir lib/newsApi.ts) :
-  // l'information ne change jamais selon la langue choisie ici.
+  // l'information ne change jamais selon la langue choisie ici. La
+  // pagination ne déclenche pas de nouvel appel réseau côté fournisseurs :
+  // le pool complet (jusqu'à 150 articles) est mis en cache une fois, et
+  // chaque page n'en découpe qu'une tranche de 50 (voir app/api/news/route.ts).
   useEffect(() => {
     let cancelled = false;
     setState({ status: "loading" });
 
     const countryParam = country ? `&country=${country}` : "";
     const url = searchQuery
-      ? `/api/news?q=${encodeURIComponent(searchQuery)}${countryParam}`
-      : `/api/news?theme=${activeTheme}${countryParam}`;
+      ? `/api/news?q=${encodeURIComponent(searchQuery)}${countryParam}&page=${page}`
+      : `/api/news?theme=${activeTheme}${countryParam}&page=${page}`;
 
     fetch(url)
       .then(async (res) => {
         const json = await res.json();
         if (!res.ok) throw new Error(json.error ?? "Erreur inconnue");
-        if (!cancelled) setState({ status: "done", articles: json.articles });
+        if (!cancelled) {
+          setState({
+            status: "done",
+            articles: json.articles,
+            totalPages: json.totalPages ?? 1,
+            totalArticles: json.totalArticles ?? json.articles.length
+          });
+        }
       })
       .catch((err) => {
         if (!cancelled) {
@@ -53,10 +70,10 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [activeTheme, searchQuery, country]);
+  }, [activeTheme, searchQuery, country, page]);
 
   const theme = getTheme(activeTheme);
-  const isLatest = !searchQuery && activeTheme === "latest";
+  const isLatest = !searchQuery && activeTheme === "latest" && page === 1;
 
   // Les métadonnées de thème (lib/themes.ts) sont écrites en français.
   // Traduites uniquement quand uiLang === "en" ; jamais d'appel réseau sinon.
@@ -138,6 +155,7 @@ export default function Home() {
       />
 
       <GlobalChat lang={uiLang} country={country} />
+      <FeedbackButton lang={uiLang} />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col md:flex-row gap-6 md:gap-8">
         <Sidebar active={activeTheme} onSelect={handleSelectTheme} lang={uiLang} />
@@ -234,6 +252,38 @@ export default function Home() {
                   {displayArticles.map((a) => (
                     <NewsCard key={a.id} article={a} lang={uiLang} />
                   ))}
+                </div>
+              )}
+
+              {state.totalPages > 1 && (
+                <div className="flex items-center justify-center gap-2 mt-10">
+                  <button
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={page === 1}
+                    className="text-sm px-3 py-2 rounded-full border border-line-strong text-ink-secondary disabled:opacity-40 hover:border-accent hover:text-accent transition-colors"
+                  >
+                    ‹
+                  </button>
+                  {Array.from({ length: state.totalPages }, (_, i) => i + 1).map((p) => (
+                    <button
+                      key={p}
+                      onClick={() => setPage(p)}
+                      className={`text-sm w-9 h-9 rounded-full transition-colors ${
+                        p === page
+                          ? "bg-accent text-white font-medium"
+                          : "border border-line-strong text-ink-secondary hover:border-accent hover:text-accent"
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                  <button
+                    onClick={() => setPage((p) => Math.min(state.totalPages, p + 1))}
+                    disabled={page === state.totalPages}
+                    className="text-sm px-3 py-2 rounded-full border border-line-strong text-ink-secondary disabled:opacity-40 hover:border-accent hover:text-accent transition-colors"
+                  >
+                    ›
+                  </button>
                 </div>
               )}
             </>
