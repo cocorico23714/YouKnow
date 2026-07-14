@@ -76,71 +76,81 @@ export default function NewsCard({
     <article className="bg-paper rounded-2xl overflow-hidden flex flex-col border border-line/60 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
       {article.image && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={article.image}
-          alt=""
-          className="w-full aspect-video object-cover"
-        />
+        <img src={article.image} alt="" className="w-full aspect-video object-cover" />
       )}
 
-      <div className="p-5 flex flex-col flex-1">
-        <span
-          className="inline-block text-xs font-medium px-3 py-1 rounded-full mb-3 w-fit tracking-wide"
-          style={{ backgroundColor: theme.bg, color: theme.text }}
-        >
-          {theme.label}
-        </span>
-
-        <p className="text-sm text-ink-secondary mb-1.5">
-          {article.source.name} · <span className="font-feature-tnum">{timeAgo(article.publishedAt)}</span>
-        </p>
+      <div className="p-5 md:p-6 flex flex-col flex-1">
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <span
+            className="inline-block text-[11px] font-medium px-3 py-1 rounded-full w-fit tracking-wide"
+            style={{ backgroundColor: theme.bg, color: theme.text }}
+          >
+            {theme.label}
+          </span>
+          <p className="text-xs text-ink-muted shrink-0">
+            <span className="font-feature-tnum">{timeAgo(article.publishedAt)}</span>
+          </p>
+        </div>
 
         <h2
           className={`font-display font-medium text-ink leading-snug mb-2 ${
-            featured ? "text-2xl" : "text-lg"
+            featured ? "text-[26px] leading-[1.3]" : "text-lg"
           }`}
         >
           {article.title}
         </h2>
 
+        <p className="text-xs text-ink-muted mb-2.5">{article.source.name}</p>
+
         {article.description && (
-          <p className="text-[15px] text-ink-secondary leading-relaxed mb-4">
+          <p
+            className={`text-[14.5px] text-ink-secondary leading-relaxed mb-4 ${
+              featured ? "" : "line-clamp-3"
+            }`}
+          >
             {article.description}
           </p>
         )}
 
-        <button
-          onClick={() => setReaderOpen(true)}
-          className="inline-flex items-center gap-2 text-sm bg-ink text-paper px-4 py-2 rounded-full hover:bg-ink/85 transition-colors w-fit"
-        >
-          {t(lang, "readArticle")}
-        </button>
+        <div className="mt-auto pt-1">
+          <button
+            onClick={() => setReaderOpen(true)}
+            className="inline-flex items-center gap-2 text-sm bg-ink text-paper px-4 py-2 rounded-full hover:bg-ink/85 transition-colors w-fit"
+          >
+            {t(lang, "readArticle")}
+          </button>
 
-        <button
-          onClick={handleToggleViews}
-          className="block mt-3 text-sm text-accent hover:underline text-left"
-        >
-          {analysis.status === "idle"
-            ? t(lang, "viewExplanations")
-            : panelOpen
-            ? t(lang, "hideExplanations")
-            : t(lang, "reviewExplanations")}
-        </button>
+          <div className="mt-4 pt-4 border-t border-line/60 flex items-center gap-5 flex-wrap">
+            <button
+              onClick={handleToggleViews}
+              className="flex items-center gap-1.5 text-sm text-ink-secondary hover:text-accent transition-colors"
+            >
+              <svg viewBox="0 0 20 20" className="w-4 h-4 shrink-0" fill="none">
+                <circle cx="8.5" cy="8.5" r="5.5" stroke="currentColor" strokeWidth="1.6" />
+                <line x1="12.7" y1="12.7" x2="17" y2="17" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              </svg>
+              {analysis.status === "idle"
+                ? t(lang, "viewExplanations")
+                : panelOpen
+                ? t(lang, "hideExplanations")
+                : t(lang, "reviewExplanations")}
+            </button>
+
+            <button
+              onClick={() => setChatOpen((v) => !v)}
+              className="flex items-center gap-1.5 text-sm text-ink-secondary hover:text-accent transition-colors"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/errol-icon.svg" alt="" className="w-4 h-4 shrink-0" />
+              {chatOpen ? t(lang, "closeChat") : t(lang, "chatWithErrol").replace("💬 ", "")}
+            </button>
+          </div>
+        </div>
 
         {panelOpen && (
           <ViewsPanel state={analysis} lang={lang} onClose={() => setPanelOpen(false)} />
         )}
 
-        <button
-          onClick={() => setChatOpen((v) => !v)}
-          className="flex items-center gap-1.5 mt-3 text-sm text-accent hover:underline text-left"
-        >
-          {!chatOpen && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src="/errol-icon.svg" alt="" className="w-4 h-4" />
-          )}
-          {chatOpen ? t(lang, "closeChat") : t(lang, "chatWithErrol").replace("💬 ", "")}
-        </button>
         {chatOpen && (
           <ErrolChat
             article={{

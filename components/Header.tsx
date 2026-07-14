@@ -64,14 +64,14 @@ export default function Header({
   }
 
   return (
-    <header className="bg-paper shadow-sm">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-6 flex flex-col md:flex-row md:items-center gap-3 md:gap-6 flex-wrap">
+    <header className="bg-paper shadow-sm sticky top-0 z-30">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-col md:flex-row md:items-center gap-3 md:gap-6 flex-wrap">
         <div className="flex items-center gap-3 shrink-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.svg" alt="" className="h-9 w-9" />
+          <img src="/logo.svg" alt="YouKnow" className="h-10 w-10" />
           <div>
-            <h1 className="font-display text-2xl text-ink tracking-tight leading-none">YouKnow</h1>
-            <p className="text-xs text-ink-muted mt-0.5">{t(lang, "tagline")}</p>
+            <h1 className="font-display text-[22px] text-ink tracking-tight leading-none">YouKnow</h1>
+            <p className="text-[11px] text-ink-muted mt-1">{t(lang, "tagline")}</p>
           </div>
         </div>
 
