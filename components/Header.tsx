@@ -8,14 +8,14 @@ export default function Header({
   onSearch,
   lang,
   onLangChange,
-  country,
-  onCountryChange
+  continent,
+  onContinentChange
 }: {
   onSearch: (query: string) => void;
   lang: UILang;
   onLangChange: (lang: UILang) => void;
-  country: string;
-  onCountryChange: (country: string) => void;
+  continent: string;
+  onContinentChange: (continent: string) => void;
 }) {
   const [value, setValue] = useState("");
 
@@ -57,9 +57,9 @@ export default function Header({
 
         <div className="flex items-center gap-2 shrink-0 flex-wrap">
           <select
-            value={country}
-            onChange={(e) => onCountryChange(e.target.value)}
-            className="text-xs bg-paper-soft border border-line-strong rounded-full px-3 py-2 focus:outline-none focus:border-accent max-w-[160px]"
+            value={continent}
+            onChange={(e) => onContinentChange(e.target.value)}
+            className="text-xs bg-paper-soft border border-line-strong rounded-full px-3 py-2 focus:outline-none focus:border-accent max-w-[150px]"
             aria-label={t(lang, "continentLabel")}
           >
             {CONTINENTS.map((c) => (

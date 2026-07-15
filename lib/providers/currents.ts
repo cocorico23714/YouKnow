@@ -75,7 +75,9 @@ export async function fetchCurrents(
   const apiKey = process.env.CURRENTS_API_KEY;
   if (!apiKey) return []; // clé absente : fournisseur désactivé, pas d'erreur bloquante
 
-  const { pageSize = 50, country } = opts;
+  // Le tier gratuit de Currents refuse tout page_size > 20 (erreur 400
+  // INVALID_QUERY sinon) — vérifié via un vrai message d'erreur de l'API.
+  const { pageSize = 20, country } = opts;
   const isSearch = fetchStrategy.kind === "search";
   const url = new URL(`${CURRENTS_BASE}/${isSearch ? "search" : "latest-news"}`);
   url.searchParams.set("apiKey", apiKey);

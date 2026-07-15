@@ -12,14 +12,10 @@ interface ChatMessage {
 
 const LANG_NAMES: Record<UILang, string> = {
   fr: "français",
-  en: "anglais",
-  de: "allemand",
-  zh: "chinois (mandarin)",
-  it: "italien",
-  es: "espagnol"
+  en: "anglais"
 };
 
-export default function GlobalChat({ lang, country }: { lang: UILang; country: string }) {
+export default function GlobalChat({ lang }: { lang: UILang }) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -41,7 +37,6 @@ export default function GlobalChat({ lang, country }: { lang: UILang; country: s
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           messages: nextMessages.map((m) => ({ role: m.role, content: m.content })),
-          country: country || undefined,
           replyLangName: LANG_NAMES[lang]
         })
       });

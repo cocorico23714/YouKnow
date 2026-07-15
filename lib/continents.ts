@@ -3,19 +3,19 @@ export interface ContinentOption {
   label: string;
 }
 
-// COMPROMIS TECHNIQUE IMPORTANT : nos fournisseurs d'actualités filtrent par
-// PAYS, pas par continent — il n'existe pas de paramètre "continent" côté
-// API. Un vrai filtre "tous les pays d'Afrique" demanderait d'interroger
-// plusieurs pays en parallèle par continent, ce qui multiplierait les appels
-// réseau par 2 à 4 et viderait les quotas journaliers bien plus vite (voir
-// lib/quota.ts). À la place : chaque continent est associé à UN pays
-// représentatif, envoyé comme filtre pays aux fournisseurs qui le supportent.
+// COMPROMIS TECHNIQUE IMPORTANT : Currents (notre seul fournisseur de news)
+// filtre par PAYS, pas par continent — il n'existe pas de paramètre
+// "continent" côté API. Un vrai filtre "tous les pays d'Afrique" demanderait
+// d'interroger plusieurs pays en parallèle par continent, ce qui
+// multiplierait les appels réseau et viderait le quota journalier (~1000/j)
+// bien plus vite. À la place : chaque continent est associé à UN pays
+// représentatif, envoyé comme filtre pays à Currents.
 //
-// Currents (le seul fournisseur à liste fermée) ne reconnaît que certains de
-// ces codes ; pour les autres, son adaptateur retombe automatiquement sur
-// une recherche sans filtre pays (voir lib/providers/currents.ts) plutôt que
-// d'échouer — les autres fournisseurs (moins restrictifs) respectent le
-// filtre normalement.
+// Currents n'a qu'une liste FERMÉE de codes pays reconnus ; pour les codes
+// hors de cette liste, son adaptateur retombe automatiquement sur une
+// recherche sans filtre pays (voir lib/providers/currents.ts) plutôt que
+// d'échouer — le filtre est alors silencieusement ignoré pour ce continent
+// précis plutôt que de casser la page.
 export const CONTINENTS: ContinentOption[] = [
   { code: "", label: "Tous les continents" },
   { code: "US", label: "Amérique du Nord" }, // confirmé Currents

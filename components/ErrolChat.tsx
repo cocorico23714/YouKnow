@@ -23,11 +23,7 @@ interface ErrolChatProps {
 
 const LANG_NAMES: Record<UILang, string> = {
   fr: "français",
-  en: "anglais",
-  de: "allemand",
-  zh: "chinois (mandarin)",
-  it: "italien",
-  es: "espagnol"
+  en: "anglais"
 };
 
 export default function ErrolChat({ article, analysis, lang }: ErrolChatProps) {

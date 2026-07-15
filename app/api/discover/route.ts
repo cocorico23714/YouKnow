@@ -3,7 +3,7 @@ import { discoverChat, type ChatMessage } from "@/lib/discoverChat";
 import { searchArticles } from "@/lib/newsApi";
 
 export async function POST(req: NextRequest) {
-  let body: { messages?: ChatMessage[]; country?: string; replyLangName?: string };
+  let body: { messages?: ChatMessage[]; replyLangName?: string };
 
   try {
     body = await req.json();
@@ -11,7 +11,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Corps de requête invalide." }, { status: 400 });
   }
 
-  const { messages, country, replyLangName } = body;
+  const { messages, replyLangName } = body;
 
   if (!messages || messages.length === 0) {
     return NextResponse.json({ error: "Champ requis manquant : messages." }, { status: 400 });
@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
     let articles: Awaited<ReturnType<typeof searchArticles>> = [];
     if (searchQuery) {
       try {
-        articles = await searchArticles(searchQuery, country);
+        articles = await searchArticles(searchQuery);
       } catch {
         // Une recherche qui échoue ne doit pas casser la réponse conversationnelle.
         articles = [];

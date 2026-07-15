@@ -22,7 +22,7 @@ export default function Home() {
   const [activeTheme, setActiveTheme] = useState<ThemeId>("latest");
   const [searchQuery, setSearchQuery] = useState<string | null>(null);
   const [uiLang, setUiLang] = useState<UILang>("fr");
-  const [country, setCountry] = useState("");
+  const [continent, setContinent] = useState(""); // "" = pas de filtre (défaut)
   const [page, setPage] = useState(1);
   const [state, setState] = useState<SectionState>({ status: "loading" });
   const [themeMeta, setThemeMeta] = useState({
@@ -32,25 +32,25 @@ export default function Home() {
 
   useEffect(() => {
     setPage(1);
-  }, [activeTheme, searchQuery, country]);
+  }, [activeTheme, searchQuery, continent]);
 
   // Un seul flux : récupération des articles PUIS traduction (si besoin)
-  // AVANT de passer l'état à "done". Important : ça évite un bug qu'on avait
-  // avant — l'ancien code traduisait dans un effet séparé après coup, ce qui
-  // affichait brièvement les articles du thème précédent (ou non traduits)
-  // le temps que la traduction arrive. Ici, "done" ne survient qu'une fois
-  // le contenu vraiment prêt à afficher, donc plus de flash de contenu périmé.
+  // AVANT de passer l'état à "done" — évite tout flash de contenu périmé.
+  // Filtre géographique : uniquement par CONTINENT (pas de pays affiché,
+  // voir Header.tsx) — envoyé à Currents comme un code pays représentatif
+  // du continent choisi (voir lib/continents.ts), désactivé par défaut.
   useEffect(() => {
     let cancelled = false;
     const theme = getTheme(activeTheme);
     setState({ status: "loading" });
+    setThemeMeta({ label: theme.label, context: theme.context });
 
     async function load() {
       try {
-        const countryParam = country ? `&country=${country}` : "";
+        const continentParam = continent ? `&country=${continent}` : "";
         const url = searchQuery
-          ? `/api/news?q=${encodeURIComponent(searchQuery)}${countryParam}&page=${page}`
-          : `/api/news?theme=${activeTheme}${countryParam}&page=${page}`;
+          ? `/api/news?q=${encodeURIComponent(searchQuery)}${continentParam}&page=${page}`
+          : `/api/news?theme=${activeTheme}${continentParam}&page=${page}`;
 
         const res = await fetch(url);
         const json = await res.json();
@@ -102,7 +102,7 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [activeTheme, searchQuery, country, page, uiLang]);
+  }, [activeTheme, searchQuery, page, uiLang, continent]);
 
   const theme = getTheme(activeTheme);
   const isLatest = !searchQuery && activeTheme === "latest" && page === 1;
@@ -118,11 +118,11 @@ export default function Home() {
         onSearch={setSearchQuery}
         lang={uiLang}
         onLangChange={setUiLang}
-        country={country}
-        onCountryChange={setCountry}
+        continent={continent}
+        onContinentChange={setContinent}
       />
 
-      <GlobalChat lang={uiLang} country={country} />
+      <GlobalChat lang={uiLang} />
       <FeedbackButton lang={uiLang} />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col md:flex-row gap-6 md:gap-8">
@@ -155,11 +155,7 @@ export default function Home() {
               {activeTheme === "marches-financiers" && <MarketTicker lang={uiLang} />}
               {theme.dataIndicators && theme.dataIndicators.length > 0 && (
                 <EconomicSnapshot
-                  countryCode={
-                    activeTheme === "economie-mondiale"
-                      ? country || theme.dataCountryDefault || "WLD"
-                      : theme.dataCountryDefault || "WLD"
-                  }
+                  countryCode={continent || theme.dataCountryDefault || "WLD"}
                   indicatorCodes={theme.dataIndicators}
                   whoIndicatorCodes={theme.whoIndicators}
                   lang={uiLang}
@@ -189,14 +185,17 @@ export default function Home() {
 
           {state.status === "done" && state.articles.length > 0 && (
             <>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+              {/* Cartes plus grandes : 2 colonnes max sur desktop au lieu de
+                  4, pour que l'image et le texte de chaque aperçu restent
+                  lisibles sans être écrasés. */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
                 {state.articles.map((a) => (
                   <NewsCard key={a.id} article={a} lang={uiLang} />
                 ))}
               </div>
 
               {state.totalPages > 1 && (
-                <div className="flex items-center justify-center gap-2 mt-10">
+                <div className="flex items-center justify-center gap-2 mt-10 flex-wrap">
                   <button
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                     disabled={page === 1}

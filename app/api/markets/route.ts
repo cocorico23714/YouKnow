@@ -1,22 +1,17 @@
 import { NextResponse } from "next/server";
-import { fetchQuotes, fetchMarketNews } from "@/lib/providers/finnhub";
+import { fetchIndexQuotes } from "@/lib/providers/stooq";
 import { cacheGet, cacheSet, TTL } from "@/lib/cache";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   const cacheKey = "markets-snapshot";
-  const cached = cacheGet<{ quotes: Awaited<ReturnType<typeof fetchQuotes>>; news: Awaited<ReturnType<typeof fetchMarketNews>> }>(cacheKey);
+  const cached = cacheGet<Awaited<ReturnType<typeof fetchIndexQuotes>>>(cacheKey);
   if (cached) {
-    return NextResponse.json({ ...cached, cached: true });
+    return NextResponse.json({ quotes: cached, cached: true });
   }
 
-  const [quotes, news] = await Promise.all([
-    fetchQuotes().catch(() => []),
-    fetchMarketNews().catch(() => [])
-  ]);
-
-  const result = { quotes, news };
-  cacheSet(cacheKey, result, TTL.NEWS);
-  return NextResponse.json({ ...result, cached: false });
+  const quotes = await fetchIndexQuotes().catch(() => []);
+  cacheSet(cacheKey, quotes, TTL.NEWS);
+  return NextResponse.json({ quotes, cached: false });
 }

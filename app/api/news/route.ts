@@ -5,12 +5,9 @@ import { cacheGet, cacheSet, TTL } from "@/lib/cache";
 import { getThemeByIdString } from "@/lib/themes";
 import type { Article } from "@/lib/types";
 
-// Il n'existe pas de pagination fiable qui s'aligne proprement entre 6
-// fournisseurs différents (chacun a son propre système de pages). À la
-// place : on récupère un grand pool d'articles fusionnés/dédupliqués une
-// seule fois (voir lib/newsApi.ts, jusqu'à 150), on le met en cache tel
-// quel, et la pagination ne fait que découper ce pool déjà prêt en pages
-// de 50 — aucun nouvel appel réseau nécessaire pour changer de page.
+// Pas de pagination fiable côté Currents au-delà de son propre plafond par
+// requête (20 sur le tier gratuit) : on récupère ce pool une fois, on le
+// met en cache, et la pagination ne fait que découper ce pool en pages de 50.
 const PAGE_SIZE = 50;
 
 function paginate(articles: Article[], page: number) {
@@ -32,7 +29,6 @@ export async function GET(req: NextRequest) {
   const country = searchParams.get("country")?.trim().toUpperCase() || undefined;
   const page = parseInt(searchParams.get("page") ?? "1", 10) || 1;
 
-  // Recherche libre : prioritaire sur le thème si présente.
   if (query) {
     const cacheKey = `search:${country ?? "all"}:${query.toLowerCase()}`;
     let articles = cacheGet<Article[]>(cacheKey);
@@ -68,9 +64,6 @@ export async function GET(req: NextRequest) {
     cached = false;
     try {
       articles = await fetchNews(theme, country);
-      // La recherche booléenne seule laisse parfois passer du bruit ; les
-      // catégories natives de Currents sont déjà fiables et n'ont pas besoin
-      // de ce filtre supplémentaire.
       if (theme.fetch.kind === "search") {
         articles = await filterRelevantArticles(theme.label, theme.context, articles);
       }

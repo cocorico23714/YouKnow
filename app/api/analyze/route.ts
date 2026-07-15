@@ -3,7 +3,7 @@ import { generateErrolAnalysis } from "@/lib/errolAnalysis";
 import { fetchReferences } from "@/lib/newsApi";
 import { fetchEconomicIndicators, formatIndicatorsAsText } from "@/lib/providers/worldbank";
 import { fetchWhoIndicators } from "@/lib/providers/who";
-import { fetchQuotes } from "@/lib/providers/finnhub";
+import { fetchIndexQuotes } from "@/lib/providers/stooq";
 import { ISO2_TO_ISO3 } from "@/lib/countryCodes";
 import { cacheGet, cacheSet, TTL } from "@/lib/cache";
 import { getThemeByIdString } from "@/lib/themes";
@@ -43,9 +43,9 @@ export async function POST(req: NextRequest) {
 
   // On combine jusqu'à 3 sources de données réelles pour ancrer l'analyse :
   // World Bank (indicateurs économiques), OMS (santé, si le thème le prévoit
-  // et que le pays par défaut est mappable en ISO3), et Finnhub (cotations,
-  // si le thème le prévoit). Chaque échec est silencieux et indépendant —
-  // une analyse sans données chiffrées reste utile, mieux vaut ça que rien.
+  // et que le pays par défaut est mappable en ISO3), et Stooq (indices
+  // boursiers mondiaux, si le thème le prévoit). Chaque échec est silencieux
+  // et indépendant — une analyse sans données chiffrées reste utile.
   const contextParts: string[] = [];
 
   if (themeConfig?.dataIndicators?.length) {
@@ -78,15 +78,15 @@ export async function POST(req: NextRequest) {
 
   if (themeConfig?.includeMarketQuotes) {
     try {
-      const quotes = await fetchQuotes();
+      const quotes = await fetchIndexQuotes();
       if (quotes.length > 0) {
         const text = quotes
-          .map((q) => `${q.label} : ${q.price.toFixed(2)}$ (${q.percentChange >= 0 ? "+" : ""}${q.percentChange.toFixed(2)}%)`)
+          .map((q) => `${q.label} : ${q.price.toFixed(2)} (${q.percentChange >= 0 ? "+" : ""}${q.percentChange.toFixed(2)}%)`)
           .join(" ; ");
-        contextParts.push(`Cotations Finnhub (~20 min de délai) — ${text}`);
+        contextParts.push(`Indices boursiers mondiaux (Stooq) — ${text}`);
       }
     } catch (err) {
-      console.error(`[api/analyze] cotations Finnhub indisponibles pour ${theme} :`, err);
+      console.error(`[api/analyze] indices Stooq indisponibles pour ${theme} :`, err);
     }
   }
 
