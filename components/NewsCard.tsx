@@ -7,6 +7,7 @@ import { t, type UILang } from "@/lib/i18n";
 import ViewsPanel from "./ViewsPanel";
 import ArticleReader from "./ArticleReader";
 import ErrolChat from "./ErrolChat";
+import Modal from "./Modal";
 
 type AnalysisState =
   | { status: "idle" }
@@ -24,29 +25,15 @@ function timeAgo(iso: string): string {
   return `il y a ${Math.floor(hrs / 24)} j`;
 }
 
-export default function NewsCard({
-  article,
-  featured = false,
-  lang
-}: {
-  article: Article;
-  featured?: boolean;
-  lang: UILang;
-}) {
+// Toutes les cartes sont carrées et de même taille, sur tous les thèmes —
+// la mise en page ne varie plus selon "featured" : uniformité avant tout.
+export default function NewsCard({ article, lang }: { article: Article; lang: UILang }) {
   const [analysis, setAnalysis] = useState<AnalysisState>({ status: "idle" });
-  const [panelOpen, setPanelOpen] = useState(false);
+  const [viewsOpen, setViewsOpen] = useState(false);
   const [readerOpen, setReaderOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const theme = getTheme(article.theme);
 
-  async function handleToggleViews() {
-    if (analysis.status === "idle") {
-      setPanelOpen(true);
-      await runAnalysis();
-    } else {
-      setPanelOpen((v) => !v);
-    }
-  }
   async function runAnalysis() {
     setAnalysis({ status: "loading" });
     try {
@@ -72,86 +59,100 @@ export default function NewsCard({
     }
   }
 
-  return (
-    <article className="bg-paper rounded-2xl overflow-hidden flex flex-col border border-line/60 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
-      {article.image && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={article.image} alt="" className="w-full aspect-video object-cover" />
-      )}
+  function handleOpenViews() {
+    setViewsOpen(true);
+    if (analysis.status === "idle") runAnalysis();
+  }
 
-      <div className="p-5 md:p-6 flex flex-col flex-1">
-        <div className="flex items-center justify-between gap-2 mb-3">
+  return (
+    <>
+      <article className="aspect-square flex flex-col rounded-2xl overflow-hidden border border-line/60 bg-paper shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+        <div className="relative h-[42%] shrink-0 bg-paper-soft">
+          {article.image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={article.image} alt="" className="w-full h-full object-cover" />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/logo.svg" alt="" className="w-8 h-8 opacity-25" />
+            </div>
+          )}
           <span
-            className="inline-block text-[11px] font-medium px-3 py-1 rounded-full w-fit tracking-wide"
-            style={{ backgroundColor: theme.bg, color: theme.text }}
+            className="absolute top-2 left-2 text-[10px] font-medium px-2.5 py-1 rounded-full backdrop-blur-sm"
+            style={{ backgroundColor: theme.bg + "E6", color: theme.text }}
           >
             {theme.label}
           </span>
-          <p className="text-xs text-ink-muted shrink-0">
-            <span className="font-feature-tnum">{timeAgo(article.publishedAt)}</span>
-          </p>
         </div>
 
-        <h2
-          className={`font-display font-medium text-ink leading-snug mb-2 ${
-            featured ? "text-[26px] leading-[1.3]" : "text-lg"
-          }`}
-        >
-          {article.title}
-        </h2>
-
-        <p className="text-xs text-ink-muted mb-2.5">{article.source.name}</p>
-
-        {article.description && (
-          <p
-            className={`text-[14.5px] text-ink-secondary leading-relaxed mb-4 ${
-              featured ? "" : "line-clamp-3"
-            }`}
-          >
-            {article.description}
+        <div className="flex-1 min-h-0 p-3.5 flex flex-col">
+          <p className="text-[11px] text-ink-muted mb-1.5 flex items-center gap-1.5">
+            <span className="truncate">{article.source.name}</span>
+            <span className="shrink-0">·</span>
+            <span className="shrink-0 font-feature-tnum">{timeAgo(article.publishedAt)}</span>
           </p>
-        )}
 
-        <div className="mt-auto pt-1">
-          <button
-            onClick={() => setReaderOpen(true)}
-            className="inline-flex items-center gap-2 text-sm bg-ink text-paper px-4 py-2 rounded-full hover:bg-ink/85 transition-colors w-fit"
-          >
-            {t(lang, "readArticle")}
-          </button>
+          <h2 className="font-display text-[15px] font-medium text-ink leading-snug line-clamp-2 mb-1.5">
+            {article.title}
+          </h2>
 
-          <div className="mt-4 pt-4 border-t border-line/60 flex items-center gap-5 flex-wrap">
+          {article.description && (
+            <p className="text-[12.5px] text-ink-secondary leading-relaxed line-clamp-2 flex-1">
+              {article.description}
+            </p>
+          )}
+
+          <div className="mt-auto pt-2.5 border-t border-line/60 flex items-center justify-between">
             <button
-              onClick={handleToggleViews}
-              className="flex items-center gap-1.5 text-sm text-ink-secondary hover:text-accent transition-colors"
+              onClick={() => setReaderOpen(true)}
+              title={t(lang, "readArticle")}
+              className="w-8 h-8 rounded-full bg-ink text-paper flex items-center justify-center hover:bg-ink/85 transition-colors"
             >
-              <svg viewBox="0 0 20 20" className="w-4 h-4 shrink-0" fill="none">
+              <svg viewBox="0 0 20 20" className="w-3.5 h-3.5" fill="none">
+                <path d="M4 5h9M4 9h12M4 13h7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              </svg>
+            </button>
+
+            <button
+              onClick={handleOpenViews}
+              title={t(lang, "viewExplanations")}
+              className="w-8 h-8 rounded-full border border-line-strong text-ink-secondary flex items-center justify-center hover:border-accent hover:text-accent transition-colors"
+            >
+              <svg viewBox="0 0 20 20" className="w-3.5 h-3.5" fill="none">
                 <circle cx="8.5" cy="8.5" r="5.5" stroke="currentColor" strokeWidth="1.6" />
                 <line x1="12.7" y1="12.7" x2="17" y2="17" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
               </svg>
-              {analysis.status === "idle"
-                ? t(lang, "viewExplanations")
-                : panelOpen
-                ? t(lang, "hideExplanations")
-                : t(lang, "reviewExplanations")}
             </button>
 
             <button
-              onClick={() => setChatOpen((v) => !v)}
-              className="flex items-center gap-1.5 text-sm text-ink-secondary hover:text-accent transition-colors"
+              onClick={() => setChatOpen(true)}
+              title={t(lang, "chatWithErrol").replace("💬 ", "")}
+              className="w-8 h-8 rounded-full border border-line-strong flex items-center justify-center hover:border-accent transition-colors"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/errol-icon.svg" alt="" className="w-4 h-4 shrink-0" />
-              {chatOpen ? t(lang, "closeChat") : t(lang, "chatWithErrol").replace("💬 ", "")}
+              <img src="/errol-icon.svg" alt="" className="w-4 h-4" />
             </button>
           </div>
         </div>
+      </article>
 
-        {panelOpen && (
-          <ViewsPanel state={analysis} lang={lang} onClose={() => setPanelOpen(false)} />
-        )}
+      {readerOpen && (
+        <ArticleReader
+          title={article.title}
+          source={article.source.name}
+          url={article.url}
+          onClose={() => setReaderOpen(false)}
+        />
+      )}
 
-        {chatOpen && (
+      {viewsOpen && (
+        <Modal title={article.title} onClose={() => setViewsOpen(false)}>
+          <ViewsPanel state={analysis} lang={lang} onClose={() => setViewsOpen(false)} />
+        </Modal>
+      )}
+
+      {chatOpen && (
+        <Modal title={t(lang, "chatWithErrol").replace("💬 ", "")} onClose={() => setChatOpen(false)}>
           <ErrolChat
             article={{
               title: article.title,
@@ -163,17 +164,8 @@ export default function NewsCard({
             analysis={analysis.status === "done" ? analysis.data : undefined}
             lang={lang}
           />
-        )}
-      </div>
-
-      {readerOpen && (
-        <ArticleReader
-          title={article.title}
-          source={article.source.name}
-          url={article.url}
-          onClose={() => setReaderOpen(false)}
-        />
+        </Modal>
       )}
-    </article>
+    </>
   );
 }

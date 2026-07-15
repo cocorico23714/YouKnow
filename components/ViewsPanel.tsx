@@ -82,18 +82,9 @@ export default function ViewsPanel({
 
   return (
     <div className="mt-5 pt-5 border-t border-line/60">
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-[11px] uppercase tracking-wider text-ink-muted font-medium">
-          {t(lang, "explanationsLabel")}
-        </p>
-        <button
-          onClick={onClose}
-          className="text-xs text-ink-muted hover:text-ink shrink-0"
-          aria-label={t(lang, "hideExplanations")}
-        >
-          ✕
-        </button>
-      </div>
+      <p className="text-[11px] uppercase tracking-wider text-ink-muted font-medium mb-3">
+        {t(lang, "explanationsLabel")}
+      </p>
 
       <div className="flex flex-wrap gap-2 mb-4">
         {views.map((v, i) => (

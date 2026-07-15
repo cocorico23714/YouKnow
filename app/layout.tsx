@@ -24,7 +24,12 @@ const plexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   title: "YouKnow — l'actualité par thème",
   description:
-    "Portail d'actualité par thème (marchés financiers, géopolitique, technologie, société, sport...) avec des vues explicatives, des scénarios et des questions à se poser, générées pour chaque article."
+    "Portail d'actualité par thème (marchés financiers, géopolitique, technologie, société, sport...) avec des vues explicatives, des scénarios et des questions à se poser, générées pour chaque article.",
+  icons: {
+    icon: "/logo.svg",
+    shortcut: "/logo.svg",
+    apple: "/logo.svg"
+  }
 };
 
 export default function RootLayout({
