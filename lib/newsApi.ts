@@ -6,10 +6,24 @@ import { fetchGdelt } from "./providers/gdelt";
 import { fetchTheNewsApi } from "./providers/thenewsapi";
 import { fetchMarketaux } from "./providers/marketaux";
 import { fetchGNews } from "./providers/gnews";
+import { canUseProvider, recordProviderUsage } from "./quota";
 
 export { fetchAvailableCountries };
 
-const PROVIDER_LABELS = ["Currents", "NewsData.io", "GDELT", "TheNewsAPI", "Marketaux", "GNews"];
+// L'ordre reflète la taille du budget journalier (voir lib/quota.ts) : les
+// fournisseurs à plus gros quota (Currents, NewsData, GDELT) sont appelés
+// en premier et contribuent donc à une part bien plus grande du volume total
+// d'articles servis chaque jour. Les plus petits (GNews, TheNewsAPI,
+// Marketaux, ~100 req/jour) sont automatiquement mis en pause dès que leur
+// budget du jour est épuisé — les autres continuent de fonctionner normalement.
+const PROVIDERS = [
+  { key: "currents", label: "Currents" },
+  { key: "newsdata", label: "NewsData.io" },
+  { key: "gdelt", label: "GDELT" },
+  { key: "gnews", label: "GNews" },
+  { key: "thenewsapi", label: "TheNewsAPI" },
+  { key: "marketaux", label: "Marketaux" }
+] as const;
 
 // Deux articles publiés par des fournisseurs différents peuvent avoir des
 // URLs légèrement différentes (tracking params, redirection) : on
@@ -50,25 +64,42 @@ async function fetchFromAllProviders(
   textQuery: string,
   country?: string
 ): Promise<Article[]> {
-  const results = await Promise.allSettled([
-    fetchCurrents(currentsFetch, { country }),
-    fetchNewsData(textQuery, { country }),
-    fetchGdelt(textQuery),
-    fetchTheNewsApi(textQuery),
-    fetchMarketaux(textQuery),
-    fetchGNews(textQuery)
-  ]);
+  // Chaque fournisseur avec un budget journalier (voir lib/quota.ts) est
+  // sauté PROACTIVEMENT s'il est déjà épuisé aujourd'hui — pas d'appel réseau
+  // inutile qui échouerait de toute façon, et les fournisseurs encore
+  // disponibles prennent le relais automatiquement.
+  const callers: Record<(typeof PROVIDERS)[number]["key"], () => Promise<Article[]>> = {
+    currents: () => fetchCurrents(currentsFetch, { country }),
+    newsdata: () => fetchNewsData(textQuery, { country }),
+    gdelt: () => fetchGdelt(textQuery),
+    gnews: () => fetchGNews(textQuery),
+    thenewsapi: () => fetchTheNewsApi(textQuery),
+    marketaux: () => fetchMarketaux(textQuery)
+  };
+
+  const active = PROVIDERS.filter((p) => canUseProvider(p.key));
+  const skipped = PROVIDERS.filter((p) => !canUseProvider(p.key)).map((p) => p.label);
+
+  const results = await Promise.allSettled(active.map((p) => callers[p.key]()));
 
   const lists: Article[][] = [];
   const errors: string[] = [];
 
   results.forEach((r, i) => {
+    const provider = active[i];
     if (r.status === "fulfilled") {
-      if (r.value.length > 0) lists.push(r.value);
+      if (r.value.length > 0) {
+        lists.push(r.value);
+        recordProviderUsage(provider.key);
+      }
     } else {
-      errors.push(`${PROVIDER_LABELS[i]}: ${r.reason instanceof Error ? r.reason.message : String(r.reason)}`);
+      errors.push(`${provider.label}: ${r.reason instanceof Error ? r.reason.message : String(r.reason)}`);
     }
   });
+
+  if (skipped.length > 0) {
+    console.log(`[newsApi] fournisseur(s) mis en pause (quota du jour atteint) : ${skipped.join(", ")}`);
+  }
 
   if (lists.length === 0) {
     throw new Error(errors.join(" | ") || "Tous les fournisseurs d'actualités ont échoué.");

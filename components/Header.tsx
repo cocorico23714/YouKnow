@@ -1,13 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { t, UI_LANGS, type UILang } from "@/lib/i18n";
-import { COUNTRIES as FALLBACK_COUNTRIES } from "@/lib/countries";
-
-interface CountryOption {
-  code: string;
-  label: string;
-}
+import { CONTINENTS } from "@/lib/continents";
 
 export default function Header({
   onSearch,
@@ -23,39 +18,6 @@ export default function Header({
   onCountryChange: (country: string) => void;
 }) {
   const [value, setValue] = useState("");
-  const [countryOptions, setCountryOptions] = useState<CountryOption[]>(FALLBACK_COUNTRIES);
-
-  // Récupère la vraie liste des pays supportés par Currents (voir
-  // app/api/countries/route.ts) plutôt que de deviner des codes qui
-  // pourraient être rejetés. Les noms sont générés dans la langue active
-  // via Intl.DisplayNames, natif au navigateur — pas besoin de dictionnaire.
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/countries")
-      .then((r) => r.json())
-      .then((json: { codes?: string[] }) => {
-        if (cancelled || !json.codes || json.codes.length === 0) return;
-        const displayNames = new Intl.DisplayNames([lang], { type: "region" });
-        const options: CountryOption[] = json.codes
-          .map((code) => {
-            let label = code;
-            try {
-              label = displayNames.of(code) ?? code;
-            } catch {
-              // code non reconnu par Intl.DisplayNames : on garde le code brut
-            }
-            return { code, label };
-          })
-          .sort((a, b) => a.label.localeCompare(b.label, lang));
-        setCountryOptions([{ code: "", label: t(lang, "countryAll") }, ...options]);
-      })
-      .catch(() => {
-        // La liste statique de repli reste affichée en cas d'échec.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [lang]);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -97,12 +59,12 @@ export default function Header({
           <select
             value={country}
             onChange={(e) => onCountryChange(e.target.value)}
-            className="text-xs bg-paper-soft border border-line-strong rounded-full px-3 py-2 focus:outline-none focus:border-accent max-w-[140px]"
-            aria-label={t(lang, "countryLabel")}
+            className="text-xs bg-paper-soft border border-line-strong rounded-full px-3 py-2 focus:outline-none focus:border-accent max-w-[160px]"
+            aria-label={t(lang, "continentLabel")}
           >
-            {countryOptions.map((c) => (
+            {CONTINENTS.map((c) => (
               <option key={c.code} value={c.code}>
-                {c.label}
+                {c.code === "" ? t(lang, "continentAll") : c.label}
               </option>
             ))}
           </select>
