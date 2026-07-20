@@ -71,6 +71,8 @@ const fr: Dict = {
   probableCauseLabel: "Cause probable",
   potentialConsequenceLabel: "Conséquence potentielle",
   marketDataLabel: "Indices boursiers mondiaux (données Stooq)",
+  audioListen: "Écouter",
+  audioStop: "Arrêter",
   marketNewsLabel: "Actualité marchés"
 };
 
@@ -138,6 +140,8 @@ const en: Dict = {
   probableCauseLabel: "Probable cause",
   potentialConsequenceLabel: "Potential consequence",
   marketDataLabel: "Global stock indices (Stooq data)",
+  audioListen: "Listen",
+  audioStop: "Stop",
   marketNewsLabel: "Market news"
 };
 

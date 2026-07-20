@@ -11,7 +11,7 @@ type PanelState =
   | { status: "done"; data: ErrolAnalysis };
 
 const PROBABILITY_STYLE: Record<Scenario["probability"], string> = {
-  "Élevée": "bg-emerald-50 text-emerald-800 border-emerald-200",
+  "Élevée": "bg-success-soft text-success border-success/30",
   "Modérée": "bg-amber-50 text-amber-800 border-amber-200",
   "Faible mais à surveiller": "bg-ink/5 text-ink-secondary border-line-strong"
 };
@@ -58,6 +58,25 @@ export default function ViewsPanel({
   onClose: () => void;
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [speaking, setSpeaking] = useState(false);
+
+  // Synthèse vocale native du navigateur : gratuite, aucune clé API, tout
+  // se passe côté client. Qualité de voix variable selon l'appareil du
+  // lecteur — c'est une vraie limite de cette approche, pas un bug.
+  function speak(text: string) {
+    if (typeof window === "undefined" || !window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    if (speaking) {
+      setSpeaking(false);
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = lang === "fr" ? "fr-FR" : "en-US";
+    utterance.onend = () => setSpeaking(false);
+    utterance.onerror = () => setSpeaking(false);
+    setSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  }
 
   if (state.status === "idle") return null;
 
@@ -71,7 +90,7 @@ export default function ViewsPanel({
 
   if (state.status === "error") {
     return (
-      <p className="mt-4 text-sm text-red-700">
+      <p className="mt-4 text-sm text-danger">
         Analyse indisponible : {state.message}
       </p>
     );
@@ -103,6 +122,27 @@ export default function ViewsPanel({
       </div>
 
       {/* Vue structurée en 3 temps : mécanisme -> cause probable -> conséquence potentielle. */}
+      <div className="flex items-center justify-between mb-2">
+        <p className="text-xs text-ink-muted">
+          {active.label}
+        </p>
+        <button
+          onClick={() =>
+            speak(`${active.mechanism} ${active.probableCause} ${active.potentialConsequence}`)
+          }
+          className="flex items-center gap-1.5 text-xs text-ink-secondary hover:text-accent transition-colors"
+        >
+          <svg viewBox="0 0 20 20" className="w-3.5 h-3.5" fill="none">
+            <path d="M4 8v4h3l4 3V5L7 8H4Z" fill="currentColor" />
+            {!speaking ? (
+              <path d="M13 7c1 1 1 5 0 6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            ) : (
+              <rect x="12.5" y="7" width="2.5" height="6" rx="0.5" fill="currentColor" />
+            )}
+          </svg>
+          {speaking ? t(lang, "audioStop") : t(lang, "audioListen")}
+        </button>
+      </div>
       <div className="bg-paper-soft rounded-xl border border-line/60 p-4 md:p-5 space-y-4">
         <div>
           <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-ink-muted font-medium mb-1.5">
@@ -189,7 +229,7 @@ export default function ViewsPanel({
       <p className="mt-6 font-display italic text-base text-ink leading-relaxed">
         {conclusion}
       </p>
-      <div className="mt-3 inline-flex items-center gap-2 border border-red-300 text-red-800 px-3 py-1 rounded-full">
+      <div className="mt-3 inline-flex items-center gap-2 border border-danger/30 text-danger px-3 py-1 rounded-full">
         <span className="text-[11px] font-medium uppercase tracking-wider">
           {t(lang, "hypothesisTag")}
         </span>

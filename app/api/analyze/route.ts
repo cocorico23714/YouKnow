@@ -7,6 +7,7 @@ import { fetchIndexQuotes } from "@/lib/providers/stooq";
 import { ISO2_TO_ISO3 } from "@/lib/countryCodes";
 import { cacheGet, cacheSet, TTL } from "@/lib/cache";
 import { getThemeByIdString } from "@/lib/themes";
+import { logScenarios } from "@/lib/scenarios";
 import type { ErrolAnalysis } from "@/lib/types";
 
 export async function POST(req: NextRequest) {
@@ -14,6 +15,7 @@ export async function POST(req: NextRequest) {
     id?: string;
     title?: string;
     description?: string;
+    url?: string;
     source?: { name?: string };
     theme?: string;
   };
@@ -24,7 +26,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Corps de requête invalide." }, { status: 400 });
   }
 
-  const { id, title, description, source, theme } = body;
+  const { id, title, description, url, source, theme } = body;
 
   if (!id || !title) {
     return NextResponse.json(
@@ -124,6 +126,19 @@ export async function POST(req: NextRequest) {
     };
 
     cacheSet(cacheKey, analysis, TTL.ANALYSIS);
+
+    // Enregistrement pour vérification différée (~60 jours) — voir le
+    // registre public et le score de calibration. N'empêche jamais de
+    // répondre au lecteur, même si Supabase n'est pas configuré.
+    logScenarios({
+      articleId: id,
+      articleTitle: title,
+      articleUrl: url,
+      themeId: theme,
+      themeLabel: themeConfig?.label,
+      scenarios: analysis.scenarios
+    }).catch(() => {});
+
     return NextResponse.json({ analysis, cached: false });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Erreur inconnue";

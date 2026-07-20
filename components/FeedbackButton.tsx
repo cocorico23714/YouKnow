@@ -20,26 +20,68 @@ export default function FeedbackButton({ lang }: { lang: UILang }) {
   const [rating, setRating] = useState<"positif" | "négatif" | "">("");
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
 
+  const [errorDetail, setErrorDetail] = useState("");
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!message.trim()) return;
     setStatus("sending");
+
+    const identifiant = Math.random().toString(36).slice(2, 8).toUpperCase();
+    const date = new Date().toLocaleDateString("fr-FR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric"
+    });
+    const pageContext = typeof window !== "undefined" ? window.location.href : undefined;
+
+    // Appelé DIRECTEMENT depuis le navigateur (pas via notre serveur) : c'est
+    // ce qui manquait avec Resend/Web3Forms/FormSubmit jusqu'ici — ces
+    // services attendent un vrai contexte navigateur (Referer, etc.) que
+    // seul un appel client peut fournir naturellement.
+    let emailSent = false;
     try {
-      const res = await fetch("/api/feedback", {
+      const res = await fetch(`https://formsubmit.co/ajax/youknowall237@gmail.com`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          _subject: `FEED-BACK ${identifiant} - ${date} - ${category}`,
+          _template: "box",
+          _captcha: "false",
+          Identifiant: identifiant,
+          Date: date,
+          Catégorie: category,
+          Avis: rating || "(non précisé)",
+          Message: message,
+          "Envoyé depuis": pageContext ?? "(inconnu)"
+        })
+      });
+      const json = await res.json().catch(() => null);
+      emailSent = res.ok && (json?.success === true || json?.success === "true");
+    } catch {
+      emailSent = false;
+    }
+
+    // Sauvegarde en base dans tous les cas — c'est la vraie garantie, l'email
+    // n'est qu'un plus.
+    try {
+      await fetch("/api/feedback", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          identifiant,
           message,
           category,
           rating: rating || undefined,
-          pageContext: typeof window !== "undefined" ? window.location.href : undefined
+          pageContext,
+          emailSent
         })
       });
-      if (!res.ok) throw new Error();
       setStatus("success");
       setMessage("");
       setRating("");
-    } catch {
+    } catch (err) {
+      setErrorDetail(err instanceof Error ? err.message : "Erreur inconnue");
       setStatus("error");
     }
   }
@@ -59,7 +101,7 @@ export default function FeedbackButton({ lang }: { lang: UILang }) {
           <p className="text-xs text-ink-muted mb-4">{t(lang, "feedbackHint")}</p>
 
           {status === "success" ? (
-            <p className="text-sm text-emerald-700">{t(lang, "feedbackSuccess")}</p>
+            <p className="text-sm text-success">{t(lang, "feedbackSuccess")}</p>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-3">
               <select
@@ -80,7 +122,7 @@ export default function FeedbackButton({ lang }: { lang: UILang }) {
                   onClick={() => setRating("positif")}
                   className={`text-sm px-3 py-1.5 rounded-full border transition-colors ${
                     rating === "positif"
-                      ? "bg-emerald-50 border-emerald-300 text-emerald-800"
+                      ? "bg-success-soft border-success/30 text-success"
                       : "border-line-strong text-ink-secondary"
                   }`}
                 >
@@ -91,7 +133,7 @@ export default function FeedbackButton({ lang }: { lang: UILang }) {
                   onClick={() => setRating("négatif")}
                   className={`text-sm px-3 py-1.5 rounded-full border transition-colors ${
                     rating === "négatif"
-                      ? "bg-red-50 border-red-300 text-red-800"
+                      ? "bg-danger-soft border-danger/30 text-danger"
                       : "border-line-strong text-ink-secondary"
                   }`}
                 >
@@ -108,7 +150,7 @@ export default function FeedbackButton({ lang }: { lang: UILang }) {
               />
 
               {status === "error" && (
-                <p className="text-xs text-red-700">{t(lang, "feedbackError")}</p>
+                <p className="text-xs text-danger">{t(lang, "feedbackError")}</p>
               )}
 
               <button

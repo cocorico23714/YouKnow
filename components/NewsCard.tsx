@@ -44,6 +44,7 @@ export default function NewsCard({ article, lang }: { article: Article; lang: UI
           id: article.id,
           title: article.title,
           description: article.description,
+          url: article.url,
           source: article.source,
           theme: article.theme
         })

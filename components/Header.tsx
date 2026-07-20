@@ -83,6 +83,13 @@ export default function Header({
               ))}
             </select>
           </div>
+
+          <a
+            href="/registre"
+            className="text-xs text-ink-secondary hover:text-accent transition-colors whitespace-nowrap"
+          >
+            Registre des scénarios
+          </a>
         </div>
       </div>
     </header>

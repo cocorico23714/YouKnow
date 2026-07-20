@@ -16,7 +16,14 @@ const config: Config = {
         line: "#E9E7DE",
         "line-strong": "#D6D3C6",
         accent: "#1D7A8C",
-        "accent-soft": "#E4F3F5"
+        "accent-soft": "#E4F3F5",
+        // Couleurs sémantiques pour les verdicts du registre de scénarios —
+        // tons volontairement assourdis (pas les verts/rouges Tailwind par
+        // défaut) pour rester dans la même famille que le reste du site.
+        success: "#2F7D5B",
+        "success-soft": "#E3F3EA",
+        danger: "#B23A34",
+        "danger-soft": "#FBEAE8"
       },
       fontFamily: {
         display: ["var(--font-fraunces)", "serif"],
